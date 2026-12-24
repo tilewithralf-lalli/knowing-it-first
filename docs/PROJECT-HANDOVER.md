@@ -27,7 +27,7 @@ The app does not give suburbs a safety score, predict crime, invent zeroes, or s
 
 This repository stores the public snapshot data/area-crime-data.json.gz and the full suburb/locality audit data/coverage-audit-2026-12-24.csv.gz. The crime bundle was generated on 24 December 2026. It expands to 15,224,167 bytes and contains NSW, Victoria and South Australia records with source, period, attribution and licence metadata.
 
-The live page still loads its crime bundle from the public crime-help-australia service and sends Queensland Police requests through that service. The GitHub copy is an archive; index.html has not yet been changed to load the mirrored file. Queensland crime records are looked up live and are not a separate full static Australian data dump. Do not add upstream credentials, worker-template.js or generated server files to this public repository.
+The live page loads its NSW, Victoria and South Australia crime bundle from data/area-crime-data.json.gz on GitHub Pages and decompresses it in the browser. It falls back to the public crime-help-australia JSON file if the GitHub copy cannot be loaded or the browser cannot decompress gzip. Queensland crime records are looked up live through the separate crime-help-australia service and are not a separate full static Australian data dump. Do not add upstream credentials, worker-template.js or generated server files to this public repository.
 
 ## Coverage audit
 
