@@ -27,11 +27,14 @@ The live web page reads the NSW, Victoria and South Australia crime bundle from 
 
 ## Juvenile age view
 
-The web app includes a separate **Juvenile data (10–17)** source view. It does not filter the existing suburb crime totals, because the crime bundle contains area incident counts but no offender age field.
+The web app includes a separate **Juvenile data (10–17)** view. It does not filter the existing suburb crime totals, because those incident files do not contain offender ages.
 
-- NSW: BOCSAR provides a suburb selector and an age filter where the selected offence and counting unit support it.
-- Queensland: QPS publishes age-based offender offence counts by LGA, police district and region, not as exact-suburb figures. Counts are offences, not unique people.
-- Victoria: the Crime Statistics Agency publishes alleged-offender incident tables by LGA; the current suburb feed does not include offender age.
-- Other states and territories: the ABS publishes youth offender statistics at state and territory level, not for exact suburbs.
+- Queensland: the app shows age 10–17 offender counts from the latest QGSO regional tables (2024–25) for all seven QPS police regions. Currumbin Valley and common Gold Coast area names are matched to South Eastern Police Region. These are region totals, not exact suburb counts.
+- Queensland categories are offences against the person, offences against property and other offences. A person may appear more than once or in more than one category; the figures are not unique young people. Some small cells in the source tables are confidentialised.
+- NSW: BOCSAR provides an age filter for supported offences and counting units, but the current app bundle does not include that age field.
+- Victoria: CSA publishes alleged-offender incident tables by LGA; the current suburb feed does not include offender age.
+- Other states and territories: the app links to official youth offender sources, which do not provide an exact-suburb age count in the current app.
 
-The label **Juvenile** uses the standard 10–17 age band. It is not the same as under 21, which also includes people aged 18–20. The app links to official sources and identifies their geographic scope rather than applying an age label to all incidents.
+Sources: QGSO, [Crime report, Queensland, 2024–25 appendix](https://www.qgso.qld.gov.au/issues/7856/crime-report-qld-2024-25-appendix.pdf); QPS, [Maps and statistics](https://www.police.qld.gov.au/maps-and-statistics).
+
+The label **Juvenile** uses the official 10–17 age band. It is not the same as under 21, which also includes people aged 18–20.
