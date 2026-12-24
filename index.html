@@ -639,11 +639,20 @@
         '<p class="note">Source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service reported offender data</a> and <a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Queensland Open Data LGA offender file</a>. The public QPS LGA copy used here ends in ' + escapeHtml(latestMonthLabel + ' ' + latest.year) + '.</p>' +
         '</article>';
     }
+    function drawJuvenileScopeNotice(area, state) {
+      if (state !== "QLD") return drawJuvenileUnavailable(area, state);
+      return '<article class="results-card" aria-label="Suburb-level juvenile data availability for ' + escapeHtml(area) + '">' +
+        '<p class="result-kicker">Juvenile figures · Queensland · ages 10–17</p><h2>' + escapeHtml(area) + '</h2>' +
+        '<div class="error-box"><strong>Exact-suburb juvenile figures are not published</strong>' +
+        '<p>The public Queensland Police juvenile data is grouped for the whole local government area. For this search, that means Gold Coast City Council, not ' + escapeHtml(area) + '.</p>' +
+        '<p>The council-wide file currently ends in July 2022 and counts offence records linked to offenders. It cannot be compared with this suburb’s five-year all-crime total.</p>' +
+        '<p>To keep the suburb result accurate, the app does not show the council-wide total as a figure for this suburb.</p>' +
+        '<p><a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Open Queensland Police reported offender data</a><br>' +
+        '<a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Open Queensland LGA offender file</a></p></div></article>';
+    }
     function appendJuvenileDataView(area, state) {
       const areaMarkup = resultHost.innerHTML;
-      const juvenileMarkup = state === "QLD"
-        ? drawJuvenileLoading(area)
-        : drawJuvenileUnavailable(area, state);
+      const juvenileMarkup = drawJuvenileScopeNotice(area, state);
       resultHost.innerHTML =
         '<div class="result-tabs-wrap">' +
           '<p class="result-tabs-intro">Choose one set of figures to view</p>' +
@@ -663,18 +672,6 @@
         areaView.hidden = !showArea;
         juvenileView.hidden = showArea;
       }));
-      if (state !== "QLD") return;
-      const panel = juvenileView.querySelector(".results-card");
-      (async () => {
-        try {
-          const localityLga = await getQldLgaForSuburb(area);
-          const lgaName = await matchQldJuvenileLgaName(localityLga);
-          const records = await getQldJuvenileRecords(lgaName);
-          if (panel?.isConnected) panel.outerHTML = drawQldJuvenileResults(area, lgaName, records);
-        } catch (error) {
-          if (panel?.isConnected) panel.outerHTML = drawJuvenileUnavailable(area, state, error?.message || "");
-        }
-      })();
     }
     function showUnavailable(area, state, population, reason) {
       const source = officialSources[state];
