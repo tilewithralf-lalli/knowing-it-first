@@ -472,37 +472,20 @@
       const boundaryNote = boundaryCount > 1 ? ' · ' + boundaryCount + ' matching QPS boundary sections combined' : '';
       return '<article class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><p class="period">Queensland Police Service · five calendar years · current year is partial' + boundaryNote + '</p><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-year total</span><strong>' + sum.toLocaleString("en-AU") + '</strong><small>Published QPS offence groups</small></div><div class="metric"><span>' + fullYear + ' rate</span><strong>' + (population ? (totals.get(fullYear).all / population * 1000).toFixed(1) : "Unavailable") + '</strong><small>per 1,000 residents</small></div></div><h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><div class="offence-list">' + (typeRows || '<p class="note">No records were returned for these years.</p>') + '</div><p class="note">This view uses the offence groups published by the QPS map. Counts can change as records are reviewed. The public map data used here does not provide solved or unsolved status for each record. Official source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service maps and statistics</a>. This is information for your decision, not a safety rating.</p></article>';
     }
-    const qldYouthOffenderSeries = [
-      { year: "2020–21", count: 10314 },
-      { year: "2021–22", count: 10304 },
-      { year: "2022–23", count: 10878 },
-      { year: "2023–24", count: 10544 },
-      { year: "2024–25", count: 9599 }
-    ];
-    const absYouthSource = "https://www.abs.gov.au/statistics/people/crime-and-justice/recorded-crime-offenders/latest-release";
     function drawJuvenileDataView(area, state) {
-      if (state === "QLD") {
-        const max = Math.max(...qldYouthOffenderSeries.map((item) => item.count));
-        const yearRows = qldYouthOffenderSeries.map((item) =>
-          '<div class="year-row"><div class="year-head"><strong>' + escapeHtml(item.year) + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (item.count / max * 100).toFixed(2) + '%"></i></div><span class="bar-value">' + item.count.toLocaleString("en-AU") + '</span></div></div>'
-        ).join("");
-        return '<article class="results-card" aria-label="Queensland juvenile overview for ' + escapeHtml(area) + '">' +
-          '<p class="result-kicker">Juvenile overview · Queensland · ages 10–17</p>' +
-          '<h2>' + escapeHtml(area) + '</h2>' +
-          '<p class="period">Last five published financial years · Queensland statewide</p>' +
-          '<h3 class="section-title">Young people proceeded against by police</h3>' +
-          '<div class="year-list">' + yearRows + '</div>' +
-          '<div class="division-note"><strong>What this tells you</strong><br>These are people aged 10–17 proceeded against by police across all of Queensland. They are not crime counts for ' + escapeHtml(area) + ', and the figures do not show where those people live or where an offence happened.</div>' +
-          '<p class="note">The ABS counts each person once in the financial year. These are police proceedings, not convictions. Official source: <a href="' + absYouthSource + '" target="_blank" rel="noopener">ABS Recorded Crime – Offenders, latest release</a>.</p>' +
-          '</article>';
-      }
       const stateName = states[state] || "Australia";
-      return '<article class="results-card" aria-label="Juvenile data information for ' + escapeHtml(area) + '">' +
-        '<p class="result-kicker">Juvenile figures · ' + escapeHtml(stateName) + ' · ages 10–17</p>' +
+      const scopeText = state === "QLD"
+        ? "The latest detailed QPS offender file by local government area ends in July 2022. It cannot provide a current five-year juvenile list for this suburb."
+        : "The official public sources used by this app do not provide a verified current five-year juvenile offence list for this suburb.";
+      return '<article class="results-card" aria-label="Juvenile data availability for ' + escapeHtml(area) + '">' +
+        '<p class="result-kicker">Juvenile data · ' + escapeHtml(stateName) + ' · ages 10–17</p>' +
         '<h2>' + escapeHtml(area) + '</h2>' +
-        '<p class="period">Automatic age-data note</p>' +
-        '<div class="division-note"><strong>No suburb-level age figure is available here</strong><br>The official sources used by this app do not provide a verified five-year juvenile series for this suburb. The app will not label all suburb offences as juvenile crime.</div>' +
-        '<p class="note">The ABS publishes state and territory youth-offender data for wider-area context. <a href="' + absYouthSource + '" target="_blank" rel="noopener">Open ABS youth offender statistics</a>.</p>' +
+        '<p class="period">Verified local juvenile offence categories · five years</p>' +
+        '<div class="error-box"><strong>Current local figures are not published in the matching detail</strong>' +
+        '<p>The offence list in the area crime card counts recorded offences for all ages. It does not contain the alleged offender’s age, so those counts cannot be turned into juvenile figures.</p>' +
+        '<p>' + escapeHtml(scopeText) + ' The Queensland-wide ABS totals are not this suburb’s figures, so they are not shown here.</p>' +
+        '<p><a href="' + escapeHtml(officialSources[state]?.url || officialSources.OTH.url) + '" target="_blank" rel="noopener">Open the official ' + escapeHtml(stateName) + ' crime statistics</a></p></div>' +
+        '<p class="note">Juvenile means ages 10–17 in Queensland. QPS offender statistics count offence records, not unique young people.</p>' +
         '</article>';
     }
     function appendJuvenileDataView(area, state) {
