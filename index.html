@@ -506,7 +506,7 @@
         '</article>';
     }
     function appendJuvenileDataView(area, state) {
-      resultHost.insertAdjacentHTML("beforeend", drawJuvenileDataView(area, state));
+      resultHost.insertAdjacentHTML("afterbegin", drawJuvenileDataView(area, state));
     }
     function showUnavailable(area, state, population, reason) {
       const source = officialSources[state];
