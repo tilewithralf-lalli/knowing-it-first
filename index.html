@@ -217,7 +217,7 @@
       <div class="hero-topline"><p class="eyebrow">Before you move, visit or settle in</p><span class="hero-stamp"><i aria-hidden="true"></i>Australian suburb search</span></div>
       <h1 id="page-title">Know a place before you call it home.</h1>
       <p class="intro-copy">Search one suburb and see its population, recorded offences and five-year picture together. Then make your own call about the place.</p>
-      <div class="hero-points" aria-label="Results include"><span>People who live there</span><span>Crime recorded by police</span><span>Five-year view</span></div>
+      <div class="hero-points" aria-label="Results and sources include"><span>People who live there</span><span>Crime recorded by police</span><span>Five-year view</span><span>Juvenile data sources · ages 10–17</span></div>
       <div class="hero-art" aria-hidden="true"><span class="art-route"></span><span class="art-pin"><i></i></span><span class="art-card"><span>AREA SNAPSHOT</span><strong>One clear view</strong></span></div>
     </section>
     <section class="search-section" id="area-search" aria-labelledby="search-title">
@@ -486,7 +486,7 @@
           title: "Queensland Police Service offender statistics",
           url: "https://www.police.qld.gov.au/maps-and-statistics",
           guide: "",
-          message: "QPS publishes age-based offender offence counts by local government area, police district and region. These figures do not give an exact-suburb total and they count offences, not unique people."
+          message: "QPS publishes age-based offender statistics by local government area, police district and region. These are wider than suburb-level figures, and the counts represent offences rather than unique people."
         },
         VIC: {
           title: "Crime Statistics Agency Victoria",
@@ -508,7 +508,7 @@
       };
       const links = '<p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">Open ' + escapeHtml(source.title) + '</a>' +
         (source.guide ? ' · <a href="' + escapeHtml(source.guide) + '" target="_blank" rel="noopener">How to use BOCSAR’s age filter</a>' : '') + '</p>';
-      return '<article class="results-card" aria-label="Juvenile data sources for ' + escapeHtml(area) + '"><p class="result-kicker">Juvenile data · ' + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(area) + '</h2><p class="period">Official age-specific information for the selected area</p>' +
+      return '<article class="results-card" aria-label="Juvenile data sources for ' + escapeHtml(area) + '"><p class="result-kicker">Juvenile data · ' + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(area) + '</h2><p class="period">Official juvenile data availability for this area</p>' +
         '<div class="division-note"><strong>Age group</strong><br>Juvenile reporting generally covers ages 10–17. This is different from “under 21”, which also includes adults aged 18–20. Legal age thresholds and definitions can vary by jurisdiction.</div>' +
         '<div class="error-box"><strong>' + escapeHtml(source.title) + '</strong><p>' + escapeHtml(source.message) + '</p>' + links + '</div>' +
         '<p class="note">The app’s current suburb crime files count recorded incidents by area and do not include the alleged offender’s age. This view links to the official source instead of applying an age label to all suburb offences. Official figures describe recorded or alleged offending; they are not a safety rating or proof about any individual.</p></article>';
