@@ -146,7 +146,10 @@
     .law-button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .62rem .9rem; border: 1px solid #6c5791; border-radius: .72rem; background: #6c5791; color: #fff; font-weight: 730; text-decoration: none; white-space: nowrap; transition: background .18s ease, transform .18s ease; }
     .law-button:hover { background: #594578; transform: translateY(-1px); }
     .safety-note { margin-top: 1rem; }
-    footer { padding: 1rem; color: #677381; text-align: center; font-size: .85rem; }
+    footer { display: grid; justify-items: center; gap: .24rem; width: min(100% - 2rem, 900px); margin: .2rem auto 0; padding: 1rem 1rem calc(1.4rem + env(safe-area-inset-bottom)); border-top: 1px solid #d7dfe7; color: #677381; text-align: center; font-size: .85rem; }
+    .footer-credit { color: #17324d; font-size: .9rem; font-weight: 760; letter-spacing: -.015em; }
+    .footer-motto { color: #536b80; font-size: .78rem; font-weight: 650; }
+    .footer-date { margin-top: .12rem; color: #7a8793; font-size: .73rem; }
     @media (max-width: 560px) {
       .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .32rem .45rem; padding: .72rem .65rem .78rem; }
       .brand { grid-column: 1; grid-row: 1; justify-content: flex-start; gap: .45rem; min-width: 0; }
@@ -260,7 +263,11 @@
       <p>Figures come from public police and government data. Each state labels time periods and offences its own way.</p>
     </section>
   </main>
-  <footer>Knowing It First · Independent information from Australian public sources</footer>
+  <footer aria-label="Team Lalli61">
+    <strong class="footer-credit">Designed &amp; Created by Team Lalli61</strong>
+    <span class="footer-motto">GSD — Get Stuff Done</span>
+    <time class="footer-date" datetime="2026-12-24">24 December 2026</time>
+  </footer>
   <script>
     const qpsApiBase = "https://crime-help-australia.tilewithralf.chatgpt.site/api/qps/";
     const geoApi = "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/SAL/MapServer/0/query";
