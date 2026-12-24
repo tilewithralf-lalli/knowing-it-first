@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17324d">
+  <meta name="description" content="Check population, recorded crime and official local updates for Australian suburbs in one clear place.">
+  <title>Knowing It First</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./app-icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f1f5f8; color: #172b3d; font-synthesis: none; text-rendering: optimizeLegibility; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: radial-gradient(ellipse at 95% 0%, rgba(214, 226, 238, .58), transparent 34rem), #f1f5f8; scroll-behavior: smooth; }
+    a { color: #174a76; text-underline-offset: .15em; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem max(1.25rem, calc((100vw - 920px) / 2)); background: rgba(255, 255, 255, .96); border-bottom: 1px solid #dbe1e7; }
+    .brand { display: flex; align-items: center; gap: .7rem; color: #172b3d; text-decoration: none; }
+    .brand-mark { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: .95rem; background: linear-gradient(145deg, #274966, #17324d); color: #fff; font-size: 1.35rem; font-weight: 780; letter-spacing: -.06em; box-shadow: 0 5px 12px rgba(23, 50, 77, .18); }
+    .brand-copy strong, .brand-copy small { display: block; }
+    .brand-copy strong { font-family: ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif; font-size: 1.22rem; font-weight: 820; letter-spacing: -.04em; }
+    .brand-copy small { margin-top: .1rem; color: #617183; font-size: .78rem; font-weight: 520; }
+    .top-actions { display: grid; justify-items: end; gap: .32rem; }
+    .call-now { display: flex; align-items: center; gap: .3rem; padding: .25rem .5rem; border: 1px solid #a94753; border-radius: 999px; background: #b84f5b; color: #fff; text-decoration: none; box-shadow: 0 2px 6px rgba(104, 40, 50, .18); transition: background .18s ease, transform .18s ease; }
+    .call-now:hover { background: #a7424f; transform: translateY(-1px); }
+    .call-now .call-icon { display: grid; flex: 0 0 1.3rem; width: 1.3rem; height: 1.3rem; place-items: center; border: 1px solid rgba(255, 255, 255, .42); border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-family: "Segoe UI Symbol", "Apple Symbols", sans-serif; font-size: .9rem; font-weight: 400; line-height: 1; }
+    .call-now span { font-size: .67rem; font-weight: 560; line-height: 1.1; }
+    .call-now strong { font-size: .82rem; font-weight: 760; line-height: 1.1; letter-spacing: -.015em; }
+    .emergency-note { color: #647181; font-size: .72rem; }
+    .top-actions .daniels-law { display: flex; align-items: center; gap: .55rem; padding: .45rem .68rem; border: 1.5px solid #c2b1d8; border-radius: .82rem; background: linear-gradient(135deg, #f4effa, #fbf9fe); color: #46365f; font-weight: 700; text-align: left; text-decoration: none; box-shadow: 0 4px 12px rgba(76, 58, 105, .08); transition: background .18s ease, box-shadow .18s ease, transform .18s ease; }
+    .top-actions .daniels-law:hover { background: #eae2f4; transform: translateY(-1px); }
+    .law-mark { display: grid; width: 1.65rem; height: 1.65rem; place-items: center; border-radius: .55rem; background: #6c5791; color: #fff; font-size: .69rem; font-weight: 820; letter-spacing: -.04em; }
+    .law-copy strong, .law-copy small { display: block; }
+    .law-copy strong { font-size: .9rem; font-weight: 820; letter-spacing: -.015em; }
+    .law-copy small { margin-top: .05rem; color: #625574; font-size: .68rem; }
+    .site-nav { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; gap: .45rem; padding: .55rem max(1rem, calc((100vw - 920px) / 2)); border-bottom: 1px solid rgba(211, 220, 229, .9); background: rgba(247, 250, 252, .92); backdrop-filter: blur(14px); }
+    .site-nav a { padding: .52rem .8rem; border-radius: .72rem; color: #40576d; font-size: .88rem; font-weight: 680; text-decoration: none; transition: background .18s ease, color .18s ease; }
+    .site-nav a:hover { background: #e4edf4; color: #17324d; }
+    main { width: min(100% - 2rem, 900px); margin: 0 auto; padding: 2rem 0 4rem; }
+    .intro { position: relative; overflow: hidden; margin: 0 0 1rem; padding: clamp(1.35rem, 5vw, 2.45rem); border: 1px solid #193c59; border-radius: 1.5rem; background: linear-gradient(128deg, #17324d 0%, #234b6b 62%, #356889 100%); color: #fff; box-shadow: 0 16px 34px rgba(27, 53, 78, .14); }
+    .intro::after { position: absolute; top: -5rem; right: -4rem; width: 15rem; height: 15rem; border: 1px solid rgba(85, 120, 151, .16); border-radius: 50%; box-shadow: 0 0 0 1.6rem rgba(85, 120, 151, .035), 0 0 0 3.2rem rgba(85, 120, 151, .025); content: ""; pointer-events: none; }
+    .hero-topline { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+    .eyebrow { margin: 0; color: #496987; font-size: .76rem; font-weight: 770; letter-spacing: .1em; text-transform: uppercase; }
+    .intro .eyebrow { color: #c7deef; }
+    .hero-stamp { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .7rem; border: 1px solid rgba(255, 255, 255, .24); border-radius: 999px; background: rgba(255, 255, 255, .11); color: #eef7ff; font-size: .8rem; font-weight: 650; }
+    .hero-stamp i { width: .48rem; height: .48rem; border-radius: 50%; background: #a8d2f0; }
+    h1 { position: relative; z-index: 1; max-width: 620px; margin: 0; font-size: clamp(2.2rem, 8vw, 3.45rem); line-height: 1.02; letter-spacing: -.06em; }
+    .intro-copy { position: relative; z-index: 1; max-width: 610px; margin: .9rem 0 0; color: #e0ebf3; font-size: 1.1rem; line-height: 1.55; }
+    .hero-points { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
+    .hero-points span { padding: .48rem .7rem; border: 1px solid rgba(255, 255, 255, .2); border-radius: .7rem; background: rgba(255, 255, 255, .12); color: #f1f7fb; font-size: .85rem; font-weight: 640; }
+    .hero-points a { padding: .48rem .7rem; border: 1px solid rgba(91, 119, 145, .17); border-radius: .7rem; background: #fff; color: #17324d; font-size: .85rem; font-weight: 740; text-decoration: none; }
+    .hero-art { position: absolute; right: 1.6rem; bottom: 1.25rem; z-index: 1; width: 205px; height: 160px; opacity: .9; pointer-events: none; }
+    .art-route { position: absolute; right: 6px; bottom: 13px; width: 175px; height: 103px; border: 1px solid rgba(74, 111, 143, .2); border-radius: 48% 52% 43% 57%; transform: rotate(-22deg); }
+    .art-route::before, .art-route::after { position: absolute; border: 1px solid rgba(74, 111, 143, .16); border-radius: 50%; content: ""; }
+    .art-route::before { inset: 13px -20px 10px 18px; transform: rotate(35deg); }
+    .art-route::after { inset: 28px 18px -12px -24px; transform: rotate(-18deg); }
+    .art-pin { position: absolute; top: 19px; right: 53px; display: grid; width: 54px; height: 54px; place-items: center; border-radius: 55% 55% 55% 8px; background: linear-gradient(145deg, #557c9d, #294b68); box-shadow: 0 8px 18px rgba(37, 71, 101, .2); transform: rotate(-45deg); }
+    .art-pin i { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; }
+    .art-card { position: absolute; bottom: 0; left: 0; display: grid; gap: .18rem; padding: .65rem .8rem; border: 1px solid rgba(90, 120, 148, .18); border-radius: .8rem; background: rgba(255, 255, 255, .87); box-shadow: 0 7px 16px rgba(35, 61, 82, .08); }
+    .art-card span { color: #5a7186; font-size: .62rem; font-weight: 760; letter-spacing: .09em; }
+    .art-card strong { color: #24435f; font-size: .83rem; font-weight: 700; }
+    @media (min-width: 841px) { h1, .intro-copy, .hero-points { max-width: 550px; } }
+    .search-card, .results-card, .help-card, .updates-panel, .law-feature { background: #fff; border: 1px solid #d7dfe7; border-radius: 1.15rem; box-shadow: 0 8px 24px rgba(27, 53, 78, .05); }
+    .search-section { scroll-margin-top: 5.2rem; }
+    .search-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 1.35rem .25rem .7rem; }
+    .search-heading h2 { margin-top: .2rem; font-size: clamp(1.4rem, 5vw, 1.8rem); }
+    .search-heading p:last-child { margin: .25rem 0 0; color: #5b6875; line-height: 1.45; }
+    .search-card { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(11rem, .65fr); align-items: end; gap: .7rem 1rem; padding: 1.1rem 1.2rem; border-color: #cbd8e3; box-shadow: 0 10px 25px rgba(27, 53, 78, .07); }
+    .search-card button { grid-column: 1 / -1; width: 100%; }
+    .search-entry { min-width: 0; }
+    .search-note { grid-column: 1 / -1; margin: -.1rem 0 0; color: #627182; font-size: .85rem; line-height: 1.4; }
+    label { display: block; margin-bottom: .45rem; color: #485a6c; font-size: .93rem; font-weight: 700; }
+    input, select { display: block; width: 100%; min-height: 3.6rem; padding: .75rem 1rem; border: 1px solid #bdc9d4; border-radius: .8rem; background: #fff; color: #172b3d; font: inherit; font-size: 1.05rem; box-shadow: inset 0 1px 2px rgba(23, 43, 61, .025); transition: border-color .18s ease, box-shadow .18s ease; }
+    input:focus { border-color: #6e97b8; box-shadow: 0 0 0 4px rgba(110, 151, 184, .13); outline: 0; }
+    input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #83b8e3; outline-offset: 2px; }
+    button { min-width: 11rem; min-height: 3.6rem; padding: .8rem 1.1rem; border: 0; border-radius: .8rem; background: linear-gradient(145deg, #234560, #17324d); color: #fff; font: inherit; font-size: 1.02rem; font-weight: 740; cursor: pointer; box-shadow: 0 6px 14px rgba(23, 50, 77, .14); transition: filter .18s ease, transform .18s ease, box-shadow .18s ease; }
+    button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 8px 18px rgba(23, 50, 77, .18); }
+    button:disabled { opacity: .72; cursor: wait; }
+    #results { margin-top: 1rem; scroll-margin-top: 1rem; }
+    .results-card { padding: clamp(1.15rem, 4vw, 1.7rem); }
+    .result-kicker { margin: 0 0 .4rem; color: #496987; font-size: .78rem; font-weight: 760; letter-spacing: .1em; text-transform: uppercase; }
+    h2 { margin: 0; font-size: clamp(1.6rem, 6vw, 2.1rem); letter-spacing: -.04em; }
+    .period { margin: .35rem 0 1.1rem; color: #596776; line-height: 1.5; }
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+    .metric { min-width: 0; padding: .9rem; border: 1px solid #dce3e9; border-radius: .85rem; background: #fbfcfd; }
+    .metric span, .metric small { display: block; color: #5b6875; font-size: .81rem; line-height: 1.35; }
+    .metric strong { display: block; margin: .25rem 0; color: #172b3d; font-size: clamp(1.25rem, 5vw, 1.7rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+    .section-title { margin: 1.4rem 0 .75rem; font-size: 1.15rem; letter-spacing: -.02em; }
+    .year-list { display: grid; gap: .8rem; }
+    .year-row { padding: .7rem .8rem; border: 1px solid #e0e6eb; border-radius: .75rem; background: #fff; }
+    .year-head { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-bottom: .45rem; }
+    .year-head strong { font-size: .98rem; }
+    .bar-line { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: .7rem; }
+    .bar { height: .75rem; overflow: hidden; border-radius: 999px; background: #e8edf2; }
+    .bar i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: #527da5; }
+    .bar-value { min-width: 4rem; color: #17324d; font-variant-numeric: tabular-nums; font-weight: 780; text-align: right; }
+    .division-note { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid #d3e0e9; border-radius: .8rem; background: #f0f5f9; color: #40576d; line-height: 1.5; }
+    .offence-list { display: grid; gap: .45rem; }
+    .offence-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .55rem .7rem; border-radius: .55rem; background: #f5f7f9; }
+    .offence-row strong { font-weight: 610; }
+    .offence-row span { flex: 0 0 auto; font-weight: 780; }
+    .status-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-top: .65rem; }
+    .status-count { padding: .45rem .5rem; border-radius: .55rem; background: #f3f6f8; text-align: center; }
+    .status-count span, .status-count strong { display: block; }
+    .status-count span { color: #5b6875; font-size: .7rem; }
+    .status-count strong { margin-top: .12rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .comparison-table-wrap { overflow-x: auto; border: 1px solid #dce3e9; border-radius: .8rem; background: #fff; }
+    .comparison-table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .comparison-table th, .comparison-table td { padding: .7rem .65rem; border-bottom: 1px solid #e4e9ee; text-align: right; vertical-align: top; }
+    .comparison-table th { background: #f2f6f9; color: #40576d; font-size: .8rem; font-weight: 760; }
+    .comparison-table th:first-child, .comparison-table td:first-child { width: 45%; text-align: left; }
+    .comparison-table td:first-child { font-weight: 620; }
+    .comparison-table tr:last-child td { border-bottom: 0; }
+    .change-down { color: #236b50; font-weight: 760; }
+    .change-up { color: #9b3d43; font-weight: 760; }
+    .note { margin: 1rem 0 0; color: #5b6875; font-size: .9rem; line-height: 1.5; }
+    .error-box { margin-top: 1rem; padding: 1rem; border: 1px solid #d6e1ea; border-radius: .85rem; background: #f2f6fa; color: #344e66; }
+    .error-box strong { display: block; font-size: 1rem; }
+    .error-box p { margin: .45rem 0 0; line-height: 1.5; }
+    .error-box button { min-width: 0; min-height: 2.8rem; margin-top: .75rem; padding: .55rem .9rem; background: #fff; color: #17324d; border: 1px solid #bfcbd6; font-size: .95rem; box-shadow: none; }
+    .help-card { margin-top: 1rem; padding: .85rem 1.1rem; color: #536170; line-height: 1.5; }
+    .help-card p { margin: .15rem 0; }
+    .help-card a { font-weight: 680; }
+    .updates-section { margin-top: 1.35rem; scroll-margin-top: 4.8rem; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 0 .2rem .75rem; }
+    .section-heading h2 { margin-top: .18rem; font-size: clamp(1.45rem, 5vw, 1.9rem); }
+    .section-heading p:last-child { max-width: 590px; margin: .3rem 0 0; color: #5b6875; line-height: 1.5; }
+    .updates-panel { padding: clamp(1rem, 4vw, 1.4rem); }
+    .updates-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    .update-link { display: flex; align-items: center; gap: .8rem; min-height: 5.15rem; padding: .8rem; border: 1px solid #dce5ec; border-radius: .85rem; background: #f8fafc; color: #17324d; text-decoration: none; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+    .update-link:hover { border-color: #9db7cb; background: #f0f5f9; transform: translateY(-1px); }
+    .update-symbol { display: grid; flex: 0 0 auto; width: 2.35rem; height: 2.35rem; place-items: center; border-radius: .72rem; background: #e5eef5; color: #315978; font-size: .78rem; font-weight: 820; }
+    .update-copy strong, .update-copy small { display: block; }
+    .update-copy strong { font-size: .98rem; }
+    .update-copy small { margin-top: .14rem; color: #5b6875; font-size: .82rem; line-height: 1.35; }
+    .police-sources { margin-top: .8rem; border: 1px solid #dce5ec; border-radius: .85rem; background: #fff; }
+    .police-sources summary { padding: .85rem 1rem; color: #24435f; font-weight: 730; cursor: pointer; }
+    .police-sources[open] summary { border-bottom: 1px solid #e5ebf0; }
+    .police-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; padding: .7rem; }
+    .police-grid a { padding: .55rem .65rem; border-radius: .6rem; background: #f3f6f8; color: #21415e; font-size: .85rem; font-weight: 650; text-decoration: none; }
+    .police-grid a:hover { background: #e7eff5; }
+    .updates-note { margin: .75rem 0 0; color: #617080; font-size: .88rem; line-height: 1.5; }
+    .law-feature { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; margin-top: .8rem; padding: 1rem 1.1rem; border-color: #d2c6e2; background: linear-gradient(115deg, #f5f1fa, #fbfaff 72%); scroll-margin-top: 5rem; }
+    .law-feature .eyebrow { color: #6c5791; }
+    .law-feature h2 { margin: .12rem 0 .15rem; font-size: 1.25rem; }
+    .law-feature p:last-child { margin: 0; color: #5f566d; line-height: 1.45; }
+    .law-button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .62rem .9rem; border: 1px solid #6c5791; border-radius: .72rem; background: #6c5791; color: #fff; font-weight: 730; text-decoration: none; white-space: nowrap; transition: background .18s ease, transform .18s ease; }
+    .law-button:hover { background: #594578; transform: translateY(-1px); }
+    .safety-note { margin-top: 1rem; }
+    footer { padding: 1rem; color: #677381; text-align: center; font-size: .85rem; }
+    @media (max-width: 560px) {
+      .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .32rem .45rem; padding: .72rem .65rem .78rem; }
+      .brand { grid-column: 1; grid-row: 1; justify-content: flex-start; gap: .45rem; min-width: 0; }
+      .brand-mark { width: 2.25rem; height: 2.25rem; border-radius: .75rem; }
+      .brand-copy { min-width: 0; text-align: left; }
+      .brand-copy strong { font-size: 1.05rem; font-weight: 850; white-space: nowrap; }
+      .brand-copy small { max-width: none; font-size: .66rem; white-space: nowrap; }
+      .top-actions { display: contents; }
+      .call-now { grid-column: 2; grid-row: 1; justify-self: end; gap: .25rem; padding: .22rem .42rem; }
+      .call-now .call-icon { flex-basis: 1.2rem; width: 1.2rem; height: 1.2rem; font-size: .82rem; }
+      .call-now span { font-size: .58rem; font-weight: 560; }
+      .call-now strong { font-size: .76rem; font-weight: 760; }
+      .emergency-note { grid-column: 1 / -1; grid-row: 2; justify-self: center; font-size: .68rem; text-align: center; }
+      .top-actions .daniels-law { grid-column: 1 / -1; grid-row: 3; justify-self: center; gap: .48rem; padding: .4rem .58rem; }
+      .law-mark { width: 1.5rem; height: 1.5rem; font-size: .65rem; }
+      .law-copy strong { font-size: .82rem; font-weight: 850; }
+      .law-copy small { font-size: .62rem; }
+      .site-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .25rem; padding: .35rem .45rem; }
+      .site-nav a { padding: .46rem .38rem; font-size: .8rem; text-align: center; }
+      main { width: min(100% - 1rem, 900px); padding-top: 1rem; }
+      .intro { border-radius: 1.2rem; }
+      .intro-copy { font-size: 1.02rem; }
+      .hero-topline { align-items: flex-start; }
+      .hero-stamp { flex: 0 0 auto; font-size: .74rem; }
+      .hero-art { display: none; }
+      .hero-points { gap: .4rem; }
+      .hero-points span { padding: .4rem .55rem; font-size: .78rem; }
+      .search-card { grid-template-columns: 1fr; padding: 1rem; }
+      .search-card button { width: 100%; }
+      .search-heading { align-items: flex-start; flex-direction: column; gap: .2rem; }
+      .summary { grid-template-columns: 1fr 1fr; }
+      .metric:first-child { grid-column: span 2; }
+      .year-head { align-items: flex-start; }
+      .year-head span { max-width: 62%; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: .2rem; }
+      .updates-grid { grid-template-columns: 1fr; }
+      .police-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .law-feature { grid-template-columns: 1fr; align-items: start; }
+      .law-button { justify-self: start; }
+    }
+    @media (max-width: 360px) {
+      .topbar { grid-template-columns: 1fr; justify-items: center; gap: .55rem; }
+      .brand { grid-column: 1; grid-row: 1; justify-content: center; }
+      .brand-copy { text-align: center; }
+      .call-now { grid-column: 1; grid-row: 2; justify-self: center; }
+      .emergency-note { grid-column: 1; grid-row: 3; }
+      .top-actions .daniels-law { grid-column: 1; grid-row: 4; }
+    }
+    @media (max-width: 840px) { .hero-art { display: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="top">
+    <a class="brand" href="./" aria-label="Knowing It First home"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-copy"><strong>Knowing It First</strong><small>Check a place before you go</small></span></a>
+    <div class="top-actions" aria-label="Quick links">
+      <a class="call-now" href="tel:000"><span class="call-icon" aria-hidden="true">☎</span><span>Immediate danger</span><strong>Call 000</strong></a>
+      <span class="emergency-note">This app is not an emergency service</span>
+      <a class="daniels-law" href="https://www.danielslaw.qld.gov.au/" target="_blank" rel="noopener"><span class="law-mark" aria-hidden="true">DL</span><span class="law-copy"><strong>Daniel’s Law</strong><small>Official Queensland information</small></span></a>
+    </div>
+  </header>
+  <nav class="site-nav" aria-label="Main navigation"><a href="#top">Home</a><a href="#area-search">Crime info</a><a href="#updates">Updates &amp; warnings</a><a href="#daniels-law">Daniel’s Law</a></nav>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div class="hero-topline"><p class="eyebrow">Before you move, visit or settle in</p><span class="hero-stamp"><i aria-hidden="true"></i>Australian suburb search</span></div>
+      <h1 id="page-title">Know a place before you call it home.</h1>
+      <p class="intro-copy">Search one suburb and see its population, recorded offences and five-year picture together. Then make your own call about the place.</p>
+      <div class="hero-points" aria-label="Results include"><span>People who live there</span><span>Crime recorded by police</span><span>Five-year view</span></div>
+      <div class="hero-art" aria-hidden="true"><span class="art-route"></span><span class="art-pin"><i></i></span><span class="art-card"><span>AREA SNAPSHOT</span><strong>One clear view</strong></span></div>
+    </section>
+    <section class="search-section" id="area-search" aria-labelledby="search-title">
+      <div class="search-heading"><div><p class="eyebrow">Start here</p><h2 id="search-title">Start with a suburb</h2><p>Type one place. Its results will appear underneath.</p></div></div>
+      <form class="search-card" id="area-search-form">
+      <div class="search-entry"><label for="suburb">Which suburb are you looking at?</label>
+      <input id="suburb" name="suburb" type="search" placeholder="For example, Currumbin Valley" autocomplete="off" required></div>
+      <div class="search-entry"><label for="state">State or territory</label><select id="state" name="state"><option value="auto">Find it automatically</option><option value="NSW">New South Wales</option><option value="VIC">Victoria</option><option value="QLD">Queensland</option><option value="SA">South Australia</option><option value="WA">Western Australia</option><option value="TAS">Tasmania</option><option value="ACT">ACT</option><option value="NT">Northern Territory</option><option value="OTH">Other Australian territories</option></select></div>
+      <button type="submit" id="search-button">Show area results</button>
+      <p class="search-note">One search. Your suburb’s results appear underneath. If a name is shared, we’ll ask which state.</p>
+      </form>
+    </section>
+    <div id="results" aria-live="polite"></div>
+    <section class="updates-section" id="updates" aria-labelledby="updates-title">
+      <div class="section-heading"><div><p class="eyebrow">Official sources · Australia-wide</p><h2 id="updates-title">Updates and warnings</h2><p>Check current incidents and warnings from trusted official services before you travel or move.</p></div></div>
+      <div class="updates-panel">
+        <div class="updates-grid">
+          <a class="update-link" href="https://www.abc.net.au/emergency" target="_blank" rel="noopener"><span class="update-symbol" aria-hidden="true">ABC</span><span class="update-copy"><strong>ABC Emergency</strong><small>Search current incidents and warnings around Australia</small></span></a>
+          <a class="update-link" href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener"><span class="update-symbol" aria-hidden="true">BOM</span><span class="update-copy"><strong>Bureau of Meteorology</strong><small>Current weather warnings for every state and territory</small></span></a>
+        </div>
+        <details class="police-sources">
+          <summary>Official police news by state or territory</summary>
+          <div class="police-grid">
+            <a href="https://mypolice.qld.gov.au/" target="_blank" rel="noopener">Queensland Police</a>
+            <a href="https://www.police.nsw.gov.au/news/article" target="_blank" rel="noopener">NSW Police</a>
+            <a href="https://www.police.vic.gov.au/news" target="_blank" rel="noopener">Victoria Police</a>
+            <a href="https://www.police.sa.gov.au/sa-police-news-assets/front-page-news" target="_blank" rel="noopener">South Australia Police</a>
+            <a href="https://www.wa.gov.au/organisation/western-australia-police-force/media-centre" target="_blank" rel="noopener">WA Police Force</a>
+            <a href="https://www.police.tas.gov.au/news-events/media-releases/" target="_blank" rel="noopener">Tasmania Police</a>
+            <a href="https://police.act.gov.au/news" target="_blank" rel="noopener">ACT Policing</a>
+            <a href="https://pfes.nt.gov.au/newsroom" target="_blank" rel="noopener">NT Police</a>
+          </div>
+        </details>
+        <p class="updates-note">These links open the live official sources. Knowing It First does not provide live emergency alerts or replace emergency services.</p>
+      </div>
+    </section>
+    <section class="law-feature" id="daniels-law" aria-labelledby="law-title">
+      <div><p class="eyebrow">Queensland public information</p><h2 id="law-title">Daniel’s Law</h2><p>Go straight to the official Queensland information about Daniel’s Law.</p></div>
+      <a class="law-button" href="https://www.danielslaw.qld.gov.au/" target="_blank" rel="noopener">Visit Daniel’s Law</a>
+    </section>
+    <section class="help-card" aria-label="More information">
+      <p>This shows offences recorded by police in an area. It is information to help you decide, not a safety rating or a promise about what may happen.</p>
+      <p>Figures come from public police and government data. Each state labels time periods and offences its own way.</p>
+    </section>
+  </main>
+  <footer>Knowing It First · Independent information from Australian public sources</footer>
+  <script>
+    const qpsApiBase = "https://crime-help-australia.tilewithralf.chatgpt.site/api/qps/";
+    const geoApi = "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/SAL/MapServer/0/query";
+    const populationApi = "https://services1.arcgis.com/vHnIGBHHqDR6y0CR/arcgis/rest/services/2021_ABS_General_Community_Profile/FeatureServer/5/query";
+    const states = { NSW: "New South Wales", VIC: "Victoria", QLD: "Queensland", SA: "South Australia", WA: "Western Australia", TAS: "Tasmania", ACT: "ACT", NT: "Northern Territory", OTH: "Other Australian territories" };
+    const officialSources = {
+      NSW: { name: "NSW Bureau of Crime Statistics and Research", url: "https://bocsar.nsw.gov.au/statistics-dashboards/open-datasets/criminal-offences-data.html" },
+      VIC: { name: "Crime Statistics Agency Victoria", url: "https://www.crimestatistics.vic.gov.au/crime-statistics/latest-victorian-crime-data" },
+      QLD: { name: "Queensland Police Service", url: "https://www.police.qld.gov.au/maps-and-statistics" },
+      SA: { name: "South Australia Police", url: "https://data.sa.gov.au/data/dataset/crime-statistics" },
+      WA: { name: "Western Australia Police Force", url: "https://www.wa.gov.au/organisation/western-australia-police-force/crime-statistics" },
+      ACT: { name: "ACT Policing", url: "https://police.act.gov.au/crime-statistics" },
+      NT: { name: "Northern Territory Government crime statistics", url: "https://data.nt.gov.au/dataset/current-nt-crime-statistics-october-2026" },
+      TAS: { name: "Tasmania Police", url: "https://www.police.tas.gov.au/about-us/our-performance/" },
+      OTH: { name: "Australian Bureau of Statistics national crime statistics", url: "https://www.abs.gov.au/statistics/people/crime-and-justice/recorded-crime-victims/latest-release" }
+    };
+    const offenceCodes = [10, 20, 90, 150, 180, 220, 280, 290, 300, 310, 360, 400, 460, 520, 610, 620, 640, 645, 650, 710, 740, 790];
+    const offenceNames = { 10: "Homicide", 20: "Other homicide", 90: "Assault", 150: "Robbery", 180: "Other offences against the person", 220: "Unlawful entry / break-ins", 280: "Arson", 290: "Other property damage", 300: "Motor vehicle theft / unlawful use", 310: "Other theft", 360: "Fraud", 400: "Handling stolen goods", 460: "Drug offences", 520: "Prostitution offences", 610: "Liquor offences", 620: "Gaming, racing and betting", 640: "Trespassing and vagrancy", 645: "Weapons Act offences", 650: "Good order offences", 710: "Stock-related offences", 740: "Traffic offences", 790: "Miscellaneous offences" };
+    const form = document.getElementById("area-search-form");
+    const input = document.getElementById("suburb");
+    const stateInput = document.getElementById("state");
+    const resultHost = document.getElementById("results");
+    const searchButton = document.getElementById("search-button");
+    let crimeBundlePromise;
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char]));
+    const field = (object, key) => { if (!object || typeof object !== "object") return undefined; const actual = Object.keys(object).find((name) => name.toLowerCase() === String(key).toLowerCase()); return actual === undefined ? undefined : object[actual]; };
+    const normalise = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    function stateAreaName(value, state) {
+      let text = String(value || "").trim().replace(/\s+/g, " ");
+      const labels = { NSW: ["new south wales", "nsw"], VIC: ["victoria", "vic\\."], SA: ["south australia", "sa"] }[state] || [];
+      for (const label of labels) {
+        text = text.replace(new RegExp("\\s*\\(" + label + "\\)\\s*$", "i"), "");
+        text = text.replace(new RegExp("\\s*\\((.*?)\\s*-\\s*(?:" + label + ")\\)\\s*$", "i"), " ($1)");
+      }
+      return normalise(text);
+    }
+    function qpsLookupName(value) {
+      const text = String(value || "").trim().replace(/\s+/g, " ");
+      const qualified = text.match(/^(.*?)\s*\((.*?)\s*-\s*(?:qld|queensland)\)\s*$/i);
+      if (qualified) return (qualified[1] + " - " + qualified[2]).replace(/\s+/g, " ").trim();
+      return text.replace(/\s*\((?:qld|queensland)\)\s*$/i, "").trim();
+    }
+    async function readJson(url, parameters, signal) {
+      const response = await fetch(url + "?" + new URLSearchParams(parameters), { method: "GET", mode: "cors", cache: "no-store", headers: { Accept: "application/json" }, signal });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    }
+    async function getCrimeBundle() {
+      if (!crimeBundlePromise) {
+        const dataUrl = "https://crime-help-australia.tilewithralf.chatgpt.site/data/area-crime-data.json";
+        crimeBundlePromise = fetch(dataUrl, { cache: "no-store", headers: { Accept: "application/json" } }).then((response) => { if (!response.ok) throw new Error("The public crime data file could not be loaded."); return response.json(); });
+      }
+      return crimeBundlePromise;
+    }
+    async function qpsJson(endpoint, parameters, signal) {
+      let payload;
+      try { payload = await readJson(qpsApiBase + endpoint, parameters, signal); }
+      catch (error) { if (/^HTTP \d+$/.test(error?.message || "")) throw new Error(endpoint + " " + error.message); throw error; }
+      if (field(payload, "Success") === false) throw new Error(String(field(payload, "Message") || "QPS data error"));
+      return payload;
+    }
+    async function findAbsAreas(area, state, signal, allowSuggestions = false) {
+      if (/^\d{4}$/.test(area)) return [];
+      const safe = area.toUpperCase().replace(/'/g, "''");
+      const exact = await readJson(geoApi, { where: "upper(sal_name_2021) = '" + safe + "'", outFields: "sal_code_2021,sal_name_2021,state_name_2021", returnGeometry: "false", f: "json" }, signal);
+      const matches = (exact.features || []).map((feature) => feature.attributes || {}).filter((item) => normalise(field(item, "sal_name_2021")) === normalise(area)).map((item) => ({ name: String(field(item, "sal_name_2021") || area), state: stateCode(field(item, "state_name_2021")), sal: String(field(item, "sal_code_2021") || "") })).filter((item) => item.state && (!state || state === "auto" || item.state === state));
+      if (matches.length || !allowSuggestions) return matches;
+      const similar = await readJson(geoApi, { where: "upper(sal_name_2021) LIKE '" + safe + "%'", outFields: "sal_code_2021,sal_name_2021,state_name_2021", returnGeometry: "false", resultRecordCount: "30", f: "json" }, signal);
+      return (similar.features || []).map((feature) => feature.attributes || {}).filter((item) => String(field(item, "sal_name_2021") || "").toUpperCase().startsWith(area.toUpperCase())).map((item) => ({ name: String(field(item, "sal_name_2021") || area), state: stateCode(field(item, "state_name_2021")), sal: String(field(item, "sal_code_2021") || "") })).filter((item) => item.state && (!state || state === "auto" || item.state === state)).slice(0, 12);
+    }
+    function stateCode(value) {
+      const text = String(value || "").toLowerCase();
+      return ({ "new south wales": "NSW", "victoria": "VIC", "queensland": "QLD", "south australia": "SA", "western australia": "WA", "tasmania": "TAS", "australian capital territory": "ACT", "northern territory": "NT", "other territories": "OTH" })[text] || "";
+    }
+    async function getPopulation(sal, signal) {
+      if (!sal) return null;
+      try {
+        const payload = await readJson(populationApi, { where: "SAL_CODE_2021 = '" + sal.replace(/'/g, "''") + "'", outFields: "SAL_NAME_2021,SAL_CODE_2021,Tot_P_P", returnGeometry: "false", f: "json" }, signal);
+        const match = (payload.features || []).find((feature) => String(field(feature.attributes, "SAL_CODE_2021") || "") === sal);
+        const count = Number(field(match?.attributes, "Tot_P_P"));
+        return Number.isFinite(count) && count >= 0 ? count : null;
+      } catch { return null; }
+    }
+    function stateDataMatch(bundle, area, state) {
+      const rows = bundle.areas?.[state] || [];
+      const key = stateAreaName(area, state);
+      return rows.find((row) => stateAreaName(row.name, state) === key) || null;
+    }
+    function resultItems(payload) { const result = field(payload, "Result"); return Array.isArray(result) ? result : result && typeof result === "object" ? [result] : []; }
+    function boundaryRef(boundary) { const suburb = field(boundary, "QldSuburbId"); const postcode = field(boundary, "QldPostcodeId"); if (suburb !== undefined) return "1_" + suburb; if (postcode !== undefined) return "2_" + postcode; return ""; }
+    function findBoundaries(items, area) {
+      const wanted = normalise(area);
+      const suburbs = items.filter((item) => field(item, "QldSuburbId") !== undefined && boundaryRef(item));
+      const exact = suburbs.filter((item) => normalise(field(item, "Name")) === wanted);
+      if (exact.length) return exact;
+      return suburbs.filter((item) => normalise(String(field(item, "Name") || "").split(/\s+-\s+/)[0]) === wanted);
+    }
+    function offenceRecords(payload) {
+      const rows = [];
+      const visit = (node) => { if (Array.isArray(node)) { node.forEach(visit); return; } if (!node || typeof node !== "object") return; const info = field(node, "OffenceInfo"); if (info != null) { visit(info); return; } if (field(node, "QpsOffenceCode") !== undefined || field(node, "StartDate") !== undefined) { rows.push(node); return; } Object.values(node).forEach((child) => { if (child && typeof child === "object") visit(child); }); };
+      visit(field(payload, "Result"));
+      return rows.map((item) => {
+        const rawStatus = field(item, "Solved") ?? field(item, "IsSolved") ?? field(item, "Status");
+        const statusText = String(rawStatus ?? "").trim().toLowerCase();
+        const solved = typeof rawStatus === "boolean" ? rawStatus : ["solved", "true", "yes"].includes(statusText) ? true : ["unsolved", "false", "no"].includes(statusText) ? false : null;
+        return { code: Number(field(item, "QpsOffenceCode")), startDate: field(item, "StartDate") || field(item, "ReportDate"), count: Math.max(1, Number(field(item, "OffenceCount")) || 1), solved };
+      });
+    }
+    async function recordsForYear(boundary, year, yearNow, signal) {
+      const start = Math.floor(Date.UTC(year, 0, 1) / 1000) - 36000;
+      const end = year === yearNow ? Math.floor(Date.now() / 1000) : Math.floor(Date.UTC(year + 1, 0, 1) / 1000) - 36001;
+      const request = (codes) => qpsJson("qpsmeshblock", { boundarylist: boundary, startdate: String(start), enddate: String(end), offences: codes.join(",") }, signal);
+      const payload = await request(offenceCodes);
+      const result = field(payload, "Result");
+      const count = Number(field(payload, "ResultCount")) || 0;
+      if (result != null) {
+        const records = offenceRecords(payload);
+        if (count > 0 && !records.length) throw new Error("QPS returned records the app could not read for " + year + ".");
+        return records;
+      }
+      if (count === 0) return [];
+      const batches = [];
+      for (let index = 0; index < offenceCodes.length; index += 4) batches.push(offenceCodes.slice(index, index + 4));
+      const parts = await Promise.all(batches.map(request));
+      const records = [];
+      for (const part of parts) {
+        const partCount = Number(field(part, "ResultCount")) || 0;
+        if (field(part, "Result") == null && partCount > 0) throw new Error("The QPS result is too large to read for " + year + ".");
+        records.push(...offenceRecords(part));
+      }
+      return records;
+    }
+    function localYear(value) {
+      if (!value) return null;
+      const source = String(value);
+      const date = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(source) ? source : source + "Z");
+      if (Number.isNaN(date.getTime())) return null;
+      return Number(new Intl.DateTimeFormat("en-AU", { year: "numeric", timeZone: "Australia/Brisbane" }).format(date));
+    }
+    function renderChoiceCard(area, candidates, suggestions) {
+      const title = suggestions ? "Choose the suburb that matches" : "This suburb name is used in more than one state";
+      const rows = candidates.map((item) => '<button class="choice-button" type="button" data-area="' + escapeHtml(item.name) + '" data-state="' + escapeHtml(item.state) + '">' + escapeHtml(item.name + " · " + states[item.state]) + '</button>').join("");
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Australia suburb search</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>' + title + '</strong><p>Pick the exact state so the app doesn’t show figures for the wrong place.</p><div class="offence-list">' + rows + '</div></div></section>';
+      resultHost.querySelectorAll(".choice-button").forEach((button) => button.addEventListener("click", () => { input.value = button.dataset.area; stateInput.value = button.dataset.state; form.requestSubmit(); }));
+    }
+    function periodRows(state, item, source) {
+      const known = source.periods || item.years.map((year) => ({ key: year.key, label: year.label, partial: year.partial }));
+      const periods = known.slice(-5);
+      const annual = periods.map((period) => {
+        const match = item.years.find((year) => String(year.key) === String(period.key));
+        return { ...period, total: match?.total || 0, types: match?.types || [] };
+      });
+      return { annual, source };
+    }
+    function drawOpenDataResults(area, state, population, item, source) {
+      const { annual } = periodRows(state, item, source);
+      const fiveYearTotal = annual.reduce((sum, year) => sum + year.total, 0);
+      const fullPeriod = annual.filter((year) => !year.partial).at(-1);
+      const rate = population && fullPeriod ? (fullPeriod.total / population * 1000).toFixed(1) : "Unavailable";
+      const max = Math.max(1, ...annual.map((year) => year.total));
+      const yearRows = annual.map((year) => {
+        const count = year.total;
+        const measure = source.measure.replace(/^recorded\s+/i, "").toLowerCase();
+        return '<div class="year-row"><div class="year-head"><strong>' + escapeHtml(year.label) + (year.partial ? " · partial" : "") + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (count / max * 100).toFixed(2) + '%"></i></div><span class="bar-value" aria-label="' + escapeHtml(count.toLocaleString("en-AU") + " recorded " + measure) + '">' + count.toLocaleString("en-AU") + '</span></div></div>';
+      }).join("");
+      const types = new Map();
+      for (const year of annual) for (const type of year.types) types.set(type.name, (types.get(type.name) || 0) + type.count);
+      const typeRows = Array.from(types.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, count]) => '<div class="offence-row"><strong>' + escapeHtml(name) + '</strong><span>' + count.toLocaleString("en-AU") + '</span></div>').join("");
+      const sourceLink = '<a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">' + escapeHtml(source.name) + ' source</a>';
+      const measure = source.measure.replace(/^recorded\s+/i, "").toLowerCase();
+      return '<article class="results-card" aria-label="Five-year crime results for ' + escapeHtml(area) + '"><p class="result-kicker">Area crime snapshot · ' + escapeHtml(states[state]) + '</p><h2>' + escapeHtml(area) + '</h2><p class="period">All available offence categories from the official suburb data · five most recent published periods</p>' +
+        '<div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-period total</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + '</strong><small>' + escapeHtml(source.measure) + '</small></div><div class="metric"><span>' + escapeHtml(fullPeriod?.label || "Latest full period") + ' rate</span><strong>' + rate + '</strong><small>per 1,000 2021 Census residents</small></div></div>' +
+        '<h3 class="section-title">Crime recorded in each period</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">All published offence types · five periods</h3><div class="offence-list">' + (typeRows || '<p class="note">The source file has no category rows for these periods.</p>') + '</div>' +
+        '<div class="division-note"><strong>Solved and unsolved status</strong><br>This suburb-level source does not publish a case status for each record, so this chart does not guess which crimes were solved.</div>' +
+        '<p class="note">These are police-recorded ' + escapeHtml(measure) + '. They are not a safety rating. Periods follow ' + sourceLink + ' and are labelled above because jurisdictions use different reporting years and definitions. Population is from the ABS 2021 Census. Counts may be revised by police.</p><p class="note">Source attribution: ' + escapeHtml(source.attribution) + '. Licence: ' + escapeHtml(source.license) + '.</p></article>';
+    }
+    function drawQldResults(area, population, records, yearNow, boundaryCount = 1) {
+      const years = Array.from({ length: 5 }, (_, index) => yearNow - 4 + index);
+      const totals = new Map(years.map((year) => [year, { all: 0 }]));
+      const types = new Map();
+      for (const record of records) { const year = localYear(record.startDate); if (!totals.has(year)) continue; const row = totals.get(year); row.all += record.count; const name = offenceNames[record.code] || "Other or unclassified"; types.set(name, (types.get(name) || 0) + record.count); }
+      const sum = years.reduce((total, year) => total + totals.get(year).all, 0);
+      const fullYear = yearNow - 1;
+      const max = Math.max(1, ...years.map((year) => totals.get(year).all));
+      const yearRows = years.map((year) => { const row = totals.get(year); return '<div class="year-row"><div class="year-head"><strong>' + year + (year === yearNow ? " · year to date" : "") + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (row.all / max * 100).toFixed(2) + '%"></i></div><span class="bar-value">' + row.all.toLocaleString("en-AU") + '</span></div></div>'; }).join("");
+      const typeRows = Array.from(types.entries()).sort((a, b) => b[1] - a[1]).map(([name, count]) => '<div class="offence-row"><strong>' + escapeHtml(name) + '</strong><span>' + count.toLocaleString("en-AU") + '</span></div>').join("");
+      const boundaryNote = boundaryCount > 1 ? ' · ' + boundaryCount + ' matching QPS boundary sections combined' : '';
+      return '<article class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><p class="period">Queensland Police Service · five calendar years · current year is partial' + boundaryNote + '</p><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-year total</span><strong>' + sum.toLocaleString("en-AU") + '</strong><small>Published QPS offence groups</small></div><div class="metric"><span>' + fullYear + ' rate</span><strong>' + (population ? (totals.get(fullYear).all / population * 1000).toFixed(1) : "Unavailable") + '</strong><small>per 1,000 residents</small></div></div><h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><div class="offence-list">' + (typeRows || '<p class="note">No records were returned for these years.</p>') + '</div><p class="note">This view uses the offence groups published by the QPS map. Counts can change as records are reviewed. The public map data used here does not provide solved or unsolved status for each record. Official source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service maps and statistics</a>. This is information for your decision, not a safety rating.</p></article>';
+    }
+    function showUnavailable(area, state, population, reason) {
+      const source = officialSources[state];
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Area crime snapshot · ' + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(area) + '</h2><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div></div><div class="error-box"><strong>Exact suburb crime figures aren’t available in the app yet</strong><p>' + escapeHtml(reason) + '</p><p>No nearby area, estimates or invented zeroes are shown.</p><p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">' + escapeHtml(source.name) + ' public crime information</a></p></div></section>';
+    }
+    function showQpsUnavailable(area, population, error) {
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div></div><div class="error-box"><strong>QPS crime figures are unavailable right now</strong><p>' + escapeHtml(error) + '</p><p>No nearby area, estimates or invented zeroes are shown. The QPS source itself is currently not returning the suburb records.</p><p><a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Open Queensland Police crime information</a></p></div></section>';
+    }
+    function renderChoices(area, candidates, title) {
+      const rows = candidates.map((item) => '<button class="choice-button" type="button" data-area="' + escapeHtml(item.name) + '" data-state="' + escapeHtml(item.state) + '">' + escapeHtml(item.name + " · " + states[item.state]) + '</button>').join("");
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Australia suburb search</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>' + title + '</strong><p>Pick the exact state so the app won’t show figures for the wrong place.</p><div class="offence-list">' + rows + '</div></div></section>';
+      resultHost.querySelectorAll(".choice-button").forEach((button) => button.addEventListener("click", () => { input.value = button.dataset.area; stateInput.value = button.dataset.state; form.requestSubmit(); }));
+    }
+    async function searchArea(area, chosenState) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 42000);
+      try {
+        const [bundle, abs] = await Promise.all([getCrimeBundle(), findAbsAreas(area, chosenState, controller.signal, true).catch(() => [])]);
+        const matches = abs.filter((item) => chosenState === "auto" || item.state === chosenState);
+        let candidate;
+        if (chosenState === "auto") {
+          const exact = matches.filter((item) => normalise(item.name) === normalise(area));
+          const uniqueStates = [...new Set(exact.map((item) => item.state))];
+          if (uniqueStates.length > 1) { renderChoices(area, exact, "This suburb name is used in more than one state"); return; }
+          candidate = exact[0] || null;
+          if (!candidate) {
+            const dataMatches = Object.keys(bundle.areas || {}).flatMap((state) => stateDataMatch(bundle, area, state) ? [{ name: stateDataMatch(bundle, area, state).name, state, sal: "" }] : []);
+            if (dataMatches.length > 1) { renderChoices(area, dataMatches, "This suburb name is used in more than one state"); return; }
+            candidate = dataMatches[0] || null;
+          }
+          if (!candidate && matches.length) { renderChoices(area, matches, "Choose the matching suburb"); return; }
+        } else {
+          candidate = matches.find((item) => normalise(item.name) === normalise(area)) || matches[0] || null;
+          if (!candidate) { const dataMatch = stateDataMatch(bundle, area, chosenState); if (dataMatch) candidate = { name: dataMatch.name, state: chosenState, sal: "" }; }
+          if (!candidate && chosenState !== "QLD") { candidate = { name: area, state: chosenState, sal: "" }; }
+          if (!candidate && chosenState === "QLD") candidate = { name: area, state: "QLD", sal: "" };
+        }
+        if (!candidate) {
+          if (matches.length) { renderChoices(area, matches, "Choose the matching suburb"); return; }
+          resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Australia suburb search</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>We couldn’t match that suburb name</strong><p>Check the spelling, or choose a state and try again.</p></div></section>';
+          return;
+        }
+        const displayArea = candidate.name || area;
+        const populationPromise = getPopulation(candidate.sal, controller.signal);
+        if (candidate.state === "QLD") {
+          try {
+            const boundaryController = new AbortController();
+            const boundaryTimer = setTimeout(() => boundaryController.abort(), 25000);
+            let boundaryPayload;
+            const lookupName = qpsLookupName(displayArea);
+            try { boundaryPayload = await qpsJson("boundary", { name: lookupName, maxresults: "50" }, boundaryController.signal); }
+            finally { clearTimeout(boundaryTimer); }
+            const boundaries = findBoundaries(resultItems(boundaryPayload), lookupName);
+            if (!boundaries.length) throw new Error("QPS did not find an exact Queensland suburb match.");
+            const boundaryIds = [...new Set(boundaries.map(boundaryRef))];
+            const now = Number(new Intl.DateTimeFormat("en-AU", { year: "numeric", timeZone: "Australia/Brisbane" }).format(new Date()));
+            const years = Array.from({ length: 5 }, (_, index) => now - 4 + index);
+            const records = (await Promise.all(years.flatMap((year) => boundaryIds.map((boundaryId) => recordsForYear(boundaryId, year, now, controller.signal))))).flat();
+            resultHost.innerHTML = drawQldResults(displayArea, await populationPromise, records, now, boundaryIds.length);
+            return;
+          } catch (error) {
+            const population = await populationPromise;
+            const detail = error?.name === "AbortError" ? "The QPS suburb lookup timed out." : error?.message || "QPS did not return the suburb crime records.";
+            showQpsUnavailable(displayArea, population, detail);
+            return;
+          }
+        }
+        const dataset = stateDataMatch(bundle, displayArea, candidate.state);
+        if (["NSW", "VIC", "SA"].includes(candidate.state) && dataset) {
+          resultHost.innerHTML = drawOpenDataResults(displayArea, candidate.state, await populationPromise, dataset, bundle.sources[candidate.state]);
+          return;
+        }
+        const population = await populationPromise;
+        const reasons = {
+          WA: "Western Australia’s public source is an interactive dashboard. It does not currently provide the app with a direct suburb data feed for this chart.",
+          ACT: "ACT Policing’s public suburb map is currently affected by a technical issue. Its downloadable file contains broader ACT totals, not a verified five-year suburb breakdown.",
+          NT: "The current official NT downloadable data is published for broader statistical areas, not an exact suburb. This app will not relabel a wider area as your suburb.",
+          TAS: "The public Tasmania Police crime supplement provides statewide annual figures, not a searchable suburb breakdown."
+        };
+        if (["NSW", "VIC", "SA"].includes(candidate.state) && !dataset) reasons[candidate.state] = "The exact suburb name was matched, but it is missing from the latest downloadable suburb crime file. The source does not provide a verified count for it.";
+        showUnavailable(displayArea, candidate.state, population, reasons[candidate.state] || "The official source has not provided a verified exact-suburb feed for this area yet.");
+      } catch (error) {
+        resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Australia suburb search</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>The search could not finish</strong><p>' + escapeHtml(error?.message || "The public data service did not respond.") + '</p></div></section>';
+      } finally {
+        clearTimeout(timer);
+        searchButton.disabled = false;
+        searchButton.textContent = "Show area results";
+      }
+    }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const area = input.value.trim().replace(/\s+/g, " ");
+      if (!area) return;
+      const chosenState = stateInput.value;
+      searchButton.disabled = true;
+      searchButton.textContent = "Finding official figures…";
+      resultHost.innerHTML = '<section class="results-card" aria-label="Loading crime results"><p class="result-kicker">Australia area search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding the exact suburb, 2021 population and official crime records…</p></section>';
+      resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
+      searchArea(area, chosenState);
+    });
+    if ("serviceWorker" in navigator && window.location.protocol !== "file:") window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).catch(() => {}));
+  </script>
+</body>
+</html>
