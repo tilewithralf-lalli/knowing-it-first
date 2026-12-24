@@ -625,11 +625,6 @@
         const label = item.year + (partial ? " · " + months[fromMonth - 1] + "–" + months[toMonth - 1] : "");
         return '<div class="year-row"><div class="year-head"><strong>' + label + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (item.total / max * 100).toFixed(2) + '%"></i></div><span class="bar-value" aria-label="' + escapeHtml(item.total.toLocaleString("en-AU") + " juvenile offence records") + '">' + item.total.toLocaleString("en-AU") + '</span></div></div>';
       }).join("");
-      const groupTotals = qldJuvenileGroups.map((group) => ({
-        label: group.label,
-        count: selected.reduce((sum, item) => sum + (Number(item.record[group.field]) || 0), 0)
-      })).filter((group) => group.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-      const groupRows = groupTotals.map((group) => '<div class="offence-row"><strong>' + escapeHtml(group.label) + '</strong><span>' + group.count.toLocaleString("en-AU") + '</span></div>').join("");
       const lastFullYear = latest.month === 12 ? latest.year : latest.year - 1;
       const lastFullYearTotal = annual.find((item) => item.year === lastFullYear)?.total;
       const lastFullYearMetric = lastFullYearTotal == null ? "Unavailable" : lastFullYearTotal.toLocaleString("en-AU");
@@ -640,7 +635,6 @@
         '<div class="metric"><span>Last full year (' + lastFullYear + ')</span><strong>' + lastFullYearMetric + '</strong><small>QPS juvenile offence records</small></div>' +
         '<div class="metric"><span>Latest published month</span><strong>' + latestMonthLabel + ' ' + latest.year + '</strong><small>Public QPS LGA copy ends here</small></div></div>' +
         '<h3 class="section-title">Juvenile offence records by year</h3><div class="year-list">' + yearRows + '</div>' +
-        '<h3 class="section-title">QPS offence groups · period total</h3><div class="offence-list">' + groupRows + '</div>' +
         '<div class="division-note"><strong>Area covered</strong><br>' + scopeNote + '</div>' +
         '<p class="note">QPS counts offence records linked to action against an offender. They are not a count of unique young people or of every crime reported to police. The 2018 bar starts in March because QPS changed the juvenile age definition from 10–16 to 10–17 on 12 February 2018. The latest year is partial when the source stops before December.</p>' +
         '<p class="note">Source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service reported offender data</a> and <a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Queensland Open Data LGA offender file</a>. The public QPS LGA copy used here ends in ' + escapeHtml(latestMonthLabel + ' ' + latest.year) + '.</p>' +
