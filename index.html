@@ -226,8 +226,9 @@
       <div class="search-entry"><label for="suburb">Which suburb are you looking at?</label>
       <input id="suburb" name="suburb" type="search" placeholder="For example, Currumbin Valley" autocomplete="off" required></div>
       <div class="search-entry"><label for="state">State or territory</label><select id="state" name="state"><option value="auto">Find it automatically</option><option value="NSW">New South Wales</option><option value="VIC">Victoria</option><option value="QLD">Queensland</option><option value="SA">South Australia</option><option value="WA">Western Australia</option><option value="TAS">Tasmania</option><option value="ACT">ACT</option><option value="NT">Northern Territory</option><option value="OTH">Other Australian territories</option></select></div>
+      <div class="search-entry"><label for="age-view">Crime age view</label><select id="age-view" name="age-view"><option value="all">All recorded offences</option><option value="juvenile">Juvenile data (10–17)</option></select></div>
       <button type="submit" id="search-button">Show area results</button>
-      <p class="search-note">One search. Your suburb’s results appear underneath. If a name is shared, we’ll ask which state.</p>
+      <p class="search-note">Choose all recorded offences or the Juvenile data view. Juvenile means ages 10–17; official age data may cover a wider area than the searched suburb.</p>
       </form>
     </section>
     <div id="results" aria-live="polite"></div>
@@ -289,6 +290,7 @@
     const form = document.getElementById("area-search-form");
     const input = document.getElementById("suburb");
     const stateInput = document.getElementById("state");
+    const ageViewInput = document.getElementById("age-view");
     const resultHost = document.getElementById("results");
     const searchButton = document.getElementById("search-button");
     let crimeBundlePromise;
@@ -472,6 +474,45 @@
       const boundaryNote = boundaryCount > 1 ? ' · ' + boundaryCount + ' matching QPS boundary sections combined' : '';
       return '<article class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><p class="period">Queensland Police Service · five calendar years · current year is partial' + boundaryNote + '</p><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-year total</span><strong>' + sum.toLocaleString("en-AU") + '</strong><small>Published QPS offence groups</small></div><div class="metric"><span>' + fullYear + ' rate</span><strong>' + (population ? (totals.get(fullYear).all / population * 1000).toFixed(1) : "Unavailable") + '</strong><small>per 1,000 residents</small></div></div><h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><div class="offence-list">' + (typeRows || '<p class="note">No records were returned for these years.</p>') + '</div><p class="note">This view uses the offence groups published by the QPS map. Counts can change as records are reviewed. The public map data used here does not provide solved or unsolved status for each record. Official source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service maps and statistics</a>. This is information for your decision, not a safety rating.</p></article>';
     }
+    function drawJuvenileDataView(area, state) {
+      const source = {
+        NSW: {
+          title: "NSW Crime Mapping Tool",
+          url: "https://crimetool.bocsar.nsw.gov.au/",
+          guide: "https://bocsar.nsw.gov.au/statistics-dashboards/crime-and-policing/guide-for-the-crime-mapping-tool.html",
+          message: "BOCSAR lets you choose a suburb and apply an age filter when that filter is supported for the selected offence and counting unit. The age-filtered figure is shown in BOCSAR, not in this app’s current suburb data."
+        },
+        QLD: {
+          title: "Queensland Police Service offender statistics",
+          url: "https://www.police.qld.gov.au/maps-and-statistics",
+          guide: "",
+          message: "QPS publishes age-based offender offence counts by local government area, police district and region. These figures do not give an exact-suburb total and they count offences, not unique people."
+        },
+        VIC: {
+          title: "Crime Statistics Agency Victoria",
+          url: "https://discover.data.vic.gov.au/en_AU/dataset/data-tables-alleged-offender-incidents",
+          guide: "",
+          message: "Victoria publishes alleged-offender incident tables by local government area. This is wider than a suburb, and the current suburb data in this app does not include offender age."
+        },
+        default: {
+          title: "ABS youth offender statistics",
+          url: "https://www.abs.gov.au/statistics/people/crime-and-justice/recorded-crime-offenders/latest-release",
+          guide: "",
+          message: "The ABS publishes youth offender figures for Australia and for each state and territory. It does not provide a current exact-suburb age breakdown in the data used by this app."
+        }
+      }[state] || {
+        title: "ABS youth offender statistics",
+        url: "https://www.abs.gov.au/statistics/people/crime-and-justice/recorded-crime-offenders/latest-release",
+        guide: "",
+        message: "The ABS publishes youth offender figures for Australia and for each state and territory. It does not provide a current exact-suburb age breakdown in the data used by this app."
+      };
+      const links = '<p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">Open ' + escapeHtml(source.title) + '</a>' +
+        (source.guide ? ' · <a href="' + escapeHtml(source.guide) + '" target="_blank" rel="noopener">How to use BOCSAR’s age filter</a>' : '') + '</p>';
+      return '<article class="results-card" aria-label="Juvenile data sources for ' + escapeHtml(area) + '"><p class="result-kicker">Juvenile data · ' + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(area) + '</h2><p class="period">Official age-specific information for the selected area</p>' +
+        '<div class="division-note"><strong>Age group</strong><br>Juvenile reporting generally covers ages 10–17. This is different from “under 21”, which also includes adults aged 18–20. Legal age thresholds and definitions can vary by jurisdiction.</div>' +
+        '<div class="error-box"><strong>' + escapeHtml(source.title) + '</strong><p>' + escapeHtml(source.message) + '</p>' + links + '</div>' +
+        '<p class="note">The app’s current suburb crime files count recorded incidents by area and do not include the alleged offender’s age. This view links to the official source instead of applying an age label to all suburb offences. Official figures describe recorded or alleged offending; they are not a safety rating or proof about any individual.</p></article>';
+    }
     function showUnavailable(area, state, population, reason) {
       const source = officialSources[state];
       resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Area crime snapshot · ' + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(area) + '</h2><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div></div><div class="error-box"><strong>Exact suburb crime figures aren’t available in the app yet</strong><p>' + escapeHtml(reason) + '</p><p>No nearby area, estimates or invented zeroes are shown.</p><p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">' + escapeHtml(source.name) + ' public crime information</a></p></div></section>';
@@ -484,7 +525,7 @@
       resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Australia suburb search</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>' + title + '</strong><p>Pick the exact state so the app won’t show figures for the wrong place.</p><div class="offence-list">' + rows + '</div></div></section>';
       resultHost.querySelectorAll(".choice-button").forEach((button) => button.addEventListener("click", () => { input.value = button.dataset.area; stateInput.value = button.dataset.state; form.requestSubmit(); }));
     }
-    async function searchArea(area, chosenState) {
+    async function searchArea(area, chosenState, ageView) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 42000);
       try {
@@ -514,6 +555,7 @@
           return;
         }
         const displayArea = candidate.name || area;
+        if (ageView === "juvenile") { resultHost.innerHTML = drawJuvenileDataView(displayArea, candidate.state); return; }
         const populationPromise = getPopulation(candidate.sal, controller.signal);
         if (candidate.state === "QLD") {
           try {
@@ -565,11 +607,12 @@
       const area = input.value.trim().replace(/\s+/g, " ");
       if (!area) return;
       const chosenState = stateInput.value;
+      const ageView = ageViewInput.value;
       searchButton.disabled = true;
       searchButton.textContent = "Finding official figures…";
       resultHost.innerHTML = '<section class="results-card" aria-label="Loading crime results"><p class="result-kicker">Australia area search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding the exact suburb, 2021 population and official crime records…</p></section>';
       resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
-      searchArea(area, chosenState);
+      searchArea(area, chosenState, ageView);
     });
     if ("serviceWorker" in navigator && window.location.protocol !== "file:") window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).catch(() => {}));
   </script>
