@@ -317,8 +317,23 @@
     }
     async function getCrimeBundle() {
       if (!crimeBundlePromise) {
-        const dataUrl = "https://crime-help-australia.tilewithralf.chatgpt.site/data/area-crime-data.json";
-        crimeBundlePromise = fetch(dataUrl, { cache: "no-store", headers: { Accept: "application/json" } }).then((response) => { if (!response.ok) throw new Error("The public crime data file could not be loaded."); return response.json(); });
+        const githubDataUrl = new URL("./data/area-crime-data.json.gz", document.baseURI).href;
+        const fallbackDataUrl = "https://crime-help-australia.tilewithralf.chatgpt.site/data/area-crime-data.json";
+        const loadGithubBundle = async () => {
+          const response = await fetch(githubDataUrl, { cache: "no-cache", headers: { Accept: "application/gzip, application/json" } });
+          if (!response.ok) throw new Error("The GitHub crime data file could not be loaded.");
+          const contentEncoding = response.headers.get("content-encoding") || "";
+          const contentType = response.headers.get("content-type") || "";
+          if (/json/i.test(contentType) || /gzip/i.test(contentEncoding)) return response.json();
+          if (typeof DecompressionStream !== "function") throw new Error("This browser cannot decompress the GitHub crime data file.");
+          return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json();
+        };
+        const loadFallbackBundle = async () => {
+          const response = await fetch(fallbackDataUrl, { cache: "no-store", headers: { Accept: "application/json" } });
+          if (!response.ok) throw new Error("The public crime data file could not be loaded.");
+          return response.json();
+        };
+        crimeBundlePromise = loadGithubBundle().catch(() => loadFallbackBundle());
       }
       return crimeBundlePromise;
     }
