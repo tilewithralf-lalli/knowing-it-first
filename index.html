@@ -360,14 +360,35 @@
       const text = String(value || "").toLowerCase();
       return ({ "new south wales": "NSW", "victoria": "VIC", "queensland": "QLD", "south australia": "SA", "western australia": "WA", "tasmania": "TAS", "australian capital territory": "ACT", "northern territory": "NT", "other territories": "OTH" })[text] || "";
     }
-    async function getPopulation(sal, signal) {
-      if (!sal) return null;
-      try {
-        const payload = await readJson(populationApi, { where: "SAL_CODE_2021 = '" + sal.replace(/'/g, "''") + "'", outFields: "SAL_NAME_2021,SAL_CODE_2021,Tot_P_P", returnGeometry: "false", f: "json" }, signal);
-        const match = (payload.features || []).find((feature) => String(field(feature.attributes, "SAL_CODE_2021") || "") === sal);
-        const count = Number(field(match?.attributes, "Tot_P_P"));
-        return Number.isFinite(count) && count >= 0 ? count : null;
-      } catch { return null; }
+    async function getPopulation(sal, signal, area = "", state = "") {
+      const prefixes = { NSW: "1", VIC: "2", QLD: "3", SA: "4", WA: "5", TAS: "6", NT: "7", ACT: "8" };
+      const prefix = prefixes[state];
+      const queries = [];
+      if (sal) queries.push({
+        where: "SAL_CODE_2021 = '" + String(sal).replace(/'/g, "''") + "'",
+        matches: (attributes) => String(field(attributes, "SAL_CODE_2021") || "") === String(sal)
+      });
+      if (area && prefix) {
+        const safeArea = String(area).trim().replace(/\s+/g, " ").toUpperCase().replace(/'/g, "''");
+        queries.push({
+          where: "upper(SAL_NAME_2021) = '" + safeArea + "' AND SAL_CODE_2021 LIKE '" + prefix + "%'",
+          matches: (attributes) => {
+            const name = String(field(attributes, "SAL_NAME_2021") || "").trim().replace(/\s+/g, " ").toLowerCase();
+            return name === String(area).trim().replace(/\s+/g, " ").toLowerCase() && String(field(attributes, "SAL_CODE_2021") || "").startsWith(prefix);
+          }
+        });
+      }
+      for (const query of queries) {
+        try {
+          const payload = await readJson(populationApi, { where: query.where, outFields: "SAL_NAME_2021,SAL_CODE_2021,Tot_P_P", returnGeometry: "false", f: "json" }, signal);
+          const matches = (payload.features || []).map((feature) => feature.attributes).filter(query.matches);
+          if (matches.length === 1) {
+            const count = Number(field(matches[0], "Tot_P_P"));
+            if (Number.isFinite(count) && count >= 0) return count;
+          }
+        } catch {}
+      }
+      return null;
     }
     function stateDataMatch(bundle, area, state) {
       const rows = bundle.areas?.[state] || [];
@@ -603,12 +624,12 @@
         '<p class="period">' + escapeHtml(lgaName) + ' · published QPS period ' + escapeHtml(periodLabel) + '</p>' +
         '<div class="summary"><div class="metric"><span>Five-year offence records</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + '</strong><small>Whole local government area</small></div>' +
         '<div class="metric"><span>Last full year (' + lastFullYear + ')</span><strong>' + lastFullYearMetric + '</strong><small>QPS juvenile offence records</small></div>' +
-        '<div class="metric"><span>Latest published month</span><strong>' + latestMonthLabel + ' ' + latest.year + '</strong><small>Current QPS LGA file ends here</small></div></div>' +
+        '<div class="metric"><span>Latest published month</span><strong>' + latestMonthLabel + ' ' + latest.year + '</strong><small>Public QPS LGA copy ends here</small></div></div>' +
         '<h3 class="section-title">Juvenile offence records by year</h3><div class="year-list">' + yearRows + '</div>' +
         '<h3 class="section-title">QPS offence groups · period total</h3><div class="offence-list">' + groupRows + '</div>' +
         '<div class="division-note"><strong>Area covered</strong><br>The app matched this suburb to ' + escapeHtml(lgaName) + '. These figures cover the whole council area, not this suburb alone.</div>' +
         '<p class="note">QPS counts offence records linked to action against an offender. They are not a count of unique young people or of every crime reported to police. The 2018 bar starts in March because QPS changed the juvenile age definition from 10–16 to 10–17 on 12 February 2018. The latest year is partial when the source stops before December.</p>' +
-        '<p class="note">Source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service reported offender data</a> and <a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Queensland Open Data LGA offender file</a>. The file is refreshed when QPS publishes new LGA rows.</p>' +
+        '<p class="note">Source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service reported offender data</a> and <a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Queensland Open Data LGA offender file</a>. The public QPS LGA copy used here ends in ' + escapeHtml(latestMonthLabel + ' ' + latest.year) + '.</p>' +
         '</article>';
     }
     function appendJuvenileDataView(area, state) {
@@ -673,7 +694,7 @@
           return;
         }
         const displayArea = candidate.name || area;
-        const populationPromise = getPopulation(candidate.sal, controller.signal);
+        const populationPromise = getPopulation(candidate.sal, controller.signal, displayArea, candidate.state);
         if (candidate.state === "QLD") {
           try {
             const boundaryController = new AbortController();
