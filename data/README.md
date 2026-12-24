@@ -23,4 +23,4 @@ The app links to official sources when an exact feed is unavailable. The audit i
 
 ## Runtime note
 
-The live web page still fetches its crime JSON from the separate crime-help-australia service, and Queensland requests use that service’s API proxy. This GitHub folder is the preserved public data snapshot and audit; the running page has not yet been changed to read the mirror. Keep credentials and server-only files out of the public repository.
+The live web page reads the NSW, Victoria and South Australia crime bundle from area-crime-data.json.gz on GitHub Pages and decompresses it in the browser. It falls back to the separate crime-help-australia JSON endpoint if the GitHub file cannot be loaded or the browser cannot decompress gzip. Queensland still uses that service’s live QPS API proxy. Keep credentials and server-only files out of the public repository.
