@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tilewithralf-lalli.github.io/knowing-it-first/sitemap.xml
