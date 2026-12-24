@@ -474,19 +474,66 @@
       const boundaryNote = boundaryCount > 1 ? ' · ' + boundaryCount + ' matching QPS boundary sections combined' : '';
       return '<article class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><p class="period">Queensland Police Service · five calendar years · current year is partial' + boundaryNote + '</p><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-year total</span><strong>' + sum.toLocaleString("en-AU") + '</strong><small>Published QPS offence groups</small></div><div class="metric"><span>' + fullYear + ' rate</span><strong>' + (population ? (totals.get(fullYear).all / population * 1000).toFixed(1) : "Unavailable") + '</strong><small>per 1,000 residents</small></div></div><h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><div class="offence-list">' + (typeRows || '<p class="note">No records were returned for these years.</p>') + '</div><p class="note">This view uses the offence groups published by the QPS map. Counts can change as records are reviewed. The public map data used here does not provide solved or unsolved status for each record. Official source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service maps and statistics</a>. This is information for your decision, not a safety rating.</p></article>';
     }
-    function drawJuvenileDataView(area, state) {
+    const qldJuvenileRegionData = {
+      "Brisbane": { person: 1161, property: 7866, other: 2105 },
+      "Far Northern": { person: 791, property: 4821, other: 1212 },
+      "Northern": { person: 874, property: 3679, other: 1117 },
+      "North Coast": { person: 893, property: 3578, other: 1943 },
+      "Central": { person: 572, property: 1492, other: 951 },
+      "Southern": { person: 902, property: 3516, other: 1686 },
+      "South Eastern": { person: 1192, property: 3823, other: 1861 }
+    };
+    function qldJuvenileRegionForArea(area) {
+      const key = normalise(area);
+      const hints = [
+        { region: "South Eastern", names: ["currumbin", "tugun", "coolangatta", "palm beach", "elanora", "tallebudgera", "burleigh", "robina", "mermaid beach", "mermaid waters", "broadbeach", "surfers paradise", "southport", "nerang", "coomera", "helensvale", "pimpama", "beenleigh", "logan", "gold coast"] },
+        { region: "Brisbane", names: ["brisbane"] },
+        { region: "Far Northern", names: ["cairns", "port douglas", "mareeba", "atherton", "innisfail", "cooktown", "weipa", "cape york"] },
+        { region: "Northern", names: ["townsville", "mount isa", "charters towers", "ayr", "burdekin"] },
+        { region: "North Coast", names: ["sunshine coast", "noosa", "gympie", "bundaberg", "hervey bay", "maryborough", "wide bay"] },
+        { region: "Central", names: ["mackay", "rockhampton", "gladstone", "yeppoon", "emerald", "capricornia"] },
+        { region: "Southern", names: ["toowoomba", "ipswich", "warwick", "dalby", "goondiwindi", "darling downs", "lockyer valley"] }
+      ];
+      for (const item of hints) {
+        if (item.names.some((name) => key.includes(normalise(name)))) return item.region;
+      }
+      return "";
+    }
+    function drawJuvenileDataView(area, state, selectedQldRegion = null) {
+      if (state === "QLD") {
+        const region = selectedQldRegion === null ? qldJuvenileRegionForArea(area) : selectedQldRegion;
+        const data = qldJuvenileRegionData[region] || null;
+        const options = Object.keys(qldJuvenileRegionData).map((name) =>
+          '<option value="' + escapeHtml(name) + '"' + (name === region ? " selected" : "") + '>' + escapeHtml(name) + ' Police Region</option>'
+        ).join("");
+        const regionControl = '<div class="division-note"><label for="juvenile-qld-region">Queensland police region</label><select id="juvenile-qld-region"><option value=""' + (region ? "" : " selected") + '>Choose a QPS region</option>' + options + '</select></div>';
+        const result = data
+          ? '<div class="summary">' +
+              '<div class="metric"><span>Offences against the person</span><strong>' + data.person.toLocaleString("en-AU") + '</strong><small>Age 10–17 · 2024–25</small></div>' +
+              '<div class="metric"><span>Offences against property</span><strong>' + data.property.toLocaleString("en-AU") + '</strong><small>Age 10–17 · 2024–25</small></div>' +
+              '<div class="metric"><span>Other offences</span><strong>' + data.other.toLocaleString("en-AU") + '</strong><small>Age 10–17 · 2024–25</small></div>' +
+            '</div>' +
+            '<div class="division-note"><strong>Area covered</strong><br>' +
+              (qldJuvenileRegionForArea(area) === region
+                ? 'The app matched this suburb to the ' + escapeHtml(region) + ' Police Region. The figures cover the whole police region, not this suburb alone.'
+                : 'These figures cover the selected police region, not this suburb alone.') +
+            '</div>'
+          : '<div class="error-box"><strong>Choose a QPS police region to show the figures</strong><p>The latest official Queensland age figures are published by police region rather than for every suburb. Select the region covering this suburb and its 2024–25 counts will appear.</p></div>';
+        return '<article class="results-card" aria-label="Juvenile figures for ' + escapeHtml(area) + '">' +
+          '<p class="result-kicker">Juvenile figures · Queensland · ages 10–17</p>' +
+          '<h2>' + escapeHtml(area) + '</h2>' +
+          '<p class="period">' + (region ? escapeHtml(region) + ' Police Region · financial year 2024–25' : 'Official Queensland police-region figures · financial year 2024–25') + '</p>' +
+          regionControl + result +
+          '<p class="note">These are counts of offenders recorded by offence category, not a count of unique young people. A person may appear more than once and in more than one category. The published regional totals are broader than the searched suburb.</p>' +
+          '<p class="note">Sources: <a href="https://www.qgso.qld.gov.au/issues/7856/crime-report-qld-2024-25-appendix.pdf" target="_blank" rel="noopener">Queensland Government Statistician’s Office 2024–25 tables</a> and <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service statistics</a>.</p>' +
+          '</article>';
+      }
       const source = {
         NSW: {
           title: "NSW Crime Mapping Tool",
           url: "https://crimetool.bocsar.nsw.gov.au/",
           guide: "https://bocsar.nsw.gov.au/statistics-dashboards/crime-and-policing/guide-for-the-crime-mapping-tool.html",
           message: "BOCSAR lets you choose a suburb and apply an age filter when that filter is supported for the selected offence and counting unit. The age-filtered figure is shown in BOCSAR, not in this app’s current suburb data."
-        },
-        QLD: {
-          title: "Queensland Police Service offender statistics",
-          url: "https://www.police.qld.gov.au/maps-and-statistics",
-          guide: "",
-          message: "QPS publishes age-based offender statistics by local government area, police district and region. These are wider than suburb-level figures, and the counts represent offences rather than unique people."
         },
         VIC: {
           title: "Crime Statistics Agency Victoria",
@@ -512,6 +559,11 @@
         '<div class="division-note"><strong>Age group</strong><br>Juvenile reporting generally covers ages 10–17. This is different from “under 21”, which also includes adults aged 18–20. Legal age thresholds and definitions can vary by jurisdiction.</div>' +
         '<div class="error-box"><strong>' + escapeHtml(source.title) + '</strong><p>' + escapeHtml(source.message) + '</p>' + links + '</div>' +
         '<p class="note">The app’s current suburb crime files count recorded incidents by area and do not include the alleged offender’s age. This view links to the official source instead of applying an age label to all suburb offences. Official figures describe recorded or alleged offending; they are not a safety rating or proof about any individual.</p></article>';
+    }
+    function renderJuvenileDataView(area, state, selectedQldRegion = null) {
+      resultHost.innerHTML = drawJuvenileDataView(area, state, selectedQldRegion);
+      const regionSelect = resultHost.querySelector("#juvenile-qld-region");
+      if (regionSelect) regionSelect.addEventListener("change", () => renderJuvenileDataView(area, state, regionSelect.value));
     }
     function showUnavailable(area, state, population, reason) {
       const source = officialSources[state];
@@ -555,7 +607,7 @@
           return;
         }
         const displayArea = candidate.name || area;
-        if (ageView === "juvenile") { resultHost.innerHTML = drawJuvenileDataView(displayArea, candidate.state); return; }
+        if (ageView === "juvenile") { renderJuvenileDataView(displayArea, candidate.state); return; }
         const populationPromise = getPopulation(candidate.sal, controller.signal);
         if (candidate.state === "QLD") {
           try {
