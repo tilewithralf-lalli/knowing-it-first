@@ -271,6 +271,9 @@
   <script>
     const qpsApiBase = "https://crime-help-australia.tilewithralf.chatgpt.site/api/qps/";
     const geoApi = "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/SAL/MapServer/0/query";
+    const qldLocalityApi = "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Boundaries/AdministrativeBoundaries/MapServer/2/query";
+    const qldJuvenileApi = "https://www.data.qld.gov.au/api/3/action/datastore_search_sql";
+    const qldJuvenileResourceId = "32d7bc11-55ed-4c52-86ff-e9d780cfe9ce";
     const populationApi = "https://services1.arcgis.com/vHnIGBHHqDR6y0CR/arcgis/rest/services/2021_ABS_General_Community_Profile/FeatureServer/5/query";
     const states = { NSW: "New South Wales", VIC: "Victoria", QLD: "Queensland", SA: "South Australia", WA: "Western Australia", TAS: "Tasmania", ACT: "ACT", NT: "Northern Territory", OTH: "Other Australian territories" };
     const officialSources = {
@@ -472,27 +475,159 @@
       const boundaryNote = boundaryCount > 1 ? ' · ' + boundaryCount + ' matching QPS boundary sections combined' : '';
       return '<article class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><p class="period">Queensland Police Service · five calendar years · current year is partial' + boundaryNote + '</p><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-year total</span><strong>' + sum.toLocaleString("en-AU") + '</strong><small>Published QPS offence groups</small></div><div class="metric"><span>' + fullYear + ' rate</span><strong>' + (population ? (totals.get(fullYear).all / population * 1000).toFixed(1) : "Unavailable") + '</strong><small>per 1,000 residents</small></div></div><h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><div class="offence-list">' + (typeRows || '<p class="note">No records were returned for these years.</p>') + '</div><p class="note">This view uses the offence groups published by the QPS map. Counts can change as records are reviewed. The public map data used here does not provide solved or unsolved status for each record. Official source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service maps and statistics</a>. This is information for your decision, not a safety rating.</p></article>';
     }
-    function drawJuvenileDataView(area, state) {
+    const qldJuvenileGroups = [
+      { field: "Offences Against the Person", label: "Offences against the person" },
+      { field: "Offences Against Property", label: "Offences against property" },
+      { field: "Drug Offences", label: "Drug offences" },
+      { field: "Prostitution Offences", label: "Prostitution offences" },
+      { field: "Liquor (excl. Drunkenness)", label: "Liquor offences" },
+      { field: "Gaming Racing & Betting Offences", label: "Gaming, racing and betting offences" },
+      { field: "Breach Domestic Violence Protection Order", label: "Breaches of domestic violence orders" },
+      { field: "Trespassing and Vagrancy", label: "Trespassing and vagrancy" },
+      { field: "Weapons Act Offences", label: "Weapons Act offences" },
+      { field: "Good Order Offences", label: "Good order offences" },
+      { field: "Stock Related Offences", label: "Stock related offences" },
+      { field: "Traffic and Related Offences", label: "Traffic and related offences" },
+      { field: "Miscellaneous Offences", label: "Miscellaneous offences" },
+      { field: "Other Offences", label: "Other offences" }
+    ];
+    let qldJuvenileLgaNamesCache = null;
+
+    function normaliseLgaName(value) {
+      return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/\b(?:aboriginal|islands?|regional|shire|city|town|council|of|the)\b/g, " ")
+        .replace(/[^a-z0-9]+/g, "");
+    }
+    async function getQldLgaForSuburb(area, signal) {
+      const safe = String(area || "").trim().toUpperCase().replace(/'/g, "''");
+      const parameters = new URLSearchParams({
+        where: "upper(locality) = '" + safe + "'",
+        outFields: "locality,lga",
+        returnGeometry: "false",
+        f: "json"
+      });
+      const response = await fetch(qldLocalityApi + "?" + parameters, { signal, cache: "no-cache", headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("The Queensland locality lookup did not respond.");
+      const payload = await response.json();
+      const lgas = [...new Set((payload.features || []).map((feature) => feature.attributes?.lga).filter(Boolean))];
+      if (lgas.length !== 1) throw new Error(lgas.length ? "This locality matches more than one Queensland council area." : "The Queensland locality lookup did not find this suburb.");
+      return lgas[0];
+    }
+    async function getQldJuvenileLgaNames(signal) {
+      if (qldJuvenileLgaNamesCache) return qldJuvenileLgaNamesCache;
+      const sql = 'SELECT DISTINCT "LGA Name" FROM "' + qldJuvenileResourceId + '"';
+      const response = await fetch(qldJuvenileApi + "?" + new URLSearchParams({ sql }), { signal, cache: "no-cache", headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("The Queensland data portal did not return its LGA list.");
+      const payload = await response.json();
+      if (payload.success !== true) throw new Error("The Queensland data portal could not read its LGA list.");
+      const names = (payload.result?.records || []).map((record) => record["LGA Name"]).filter(Boolean);
+      if (!names.length) throw new Error("The Queensland data portal returned no LGA names.");
+      qldJuvenileLgaNamesCache = names;
+      return names;
+    }
+    async function matchQldJuvenileLgaName(localityLga, signal) {
+      const wanted = normaliseLgaName(localityLga);
+      const matches = (await getQldJuvenileLgaNames(signal)).filter((name) => normaliseLgaName(name) === wanted);
+      if (matches.length !== 1) throw new Error("The council name could not be matched to QPS's published LGA data.");
+      return matches[0];
+    }
+    async function getQldJuvenileRecords(lgaName, signal) {
+      const fields = ["Month Year", "Sex", ...qldJuvenileGroups.map((group) => group.field)]
+        .map((field) => '"' + field.replace(/"/g, '""') + '"').join(", ");
+      const safeLga = String(lgaName).replace(/'/g, "''");
+      const sql = "SELECT " + fields + ' FROM "' + qldJuvenileResourceId + '" WHERE "LGA Name" = \'' + safeLga + "' AND \"Age\" = 'Juvenile'";
+      const response = await fetch(qldJuvenileApi + "?" + new URLSearchParams({ sql }), { signal, cache: "no-cache", headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("Queensland's juvenile data service did not return the LGA records.");
+      const payload = await response.json();
+      if (payload.success !== true) throw new Error("Queensland's juvenile data service could not read the LGA records.");
+      const records = payload.result?.records || [];
+      if (!records.length) throw new Error("The QPS file has no juvenile records for this council.");
+      return records;
+    }
+    function drawJuvenileLoading(area) {
+      return '<article class="results-card" aria-label="Loading juvenile figures for ' + escapeHtml(area) + '"><p class="result-kicker">Juvenile figures · Queensland · ages 10–17</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding the suburb’s council and loading its published QPS figures…</p></article>';
+    }
+    function drawJuvenileUnavailable(area, state, reason) {
       const stateName = states[state] || "Australia";
-      const qpsLgaCsv = "https://open-crime-data.s3-ap-southeast-2.amazonaws.com/Crime%20Statistics/LGA_Reported_Offenders_Number.csv";
-      const body = state === "QLD"
-        ? '<p>The QPS LGA offender file is the right source: it has age and offence categories. Its figures cover the whole Local Government Area, not this suburb alone.</p>' +
-          '<p>The QPS page currently warns that some data links are temporarily unavailable, and the LGA download returns Access Denied here. The archived copy on Queensland Open Data ends in July 2022, so it cannot provide the latest five years.</p>' +
-          '<p><a href="' + qpsLgaCsv + '" target="_blank" rel="noopener">Open QPS LGA reported offender file</a><br><a href="' + escapeHtml(officialSources.Qld?.url || officialSources.QLD.url) + '" target="_blank" rel="noopener">Open QPS maps and statistics</a></p>'
-        : '<p>The official public sources used by this app do not provide a verified current five-year juvenile offence list for this suburb.</p>' +
-          '<p>The all-age offence list in the area crime card does not contain the alleged offender’s age, so those counts cannot be turned into juvenile figures.</p>' +
-          '<p><a href="' + escapeHtml(officialSources[state]?.url || officialSources.OTH.url) + '" target="_blank" rel="noopener">Open the official ' + escapeHtml(stateName) + ' crime statistics</a></p>';
-      return '<article class="results-card" aria-label="Juvenile data availability for ' + escapeHtml(area) + '">' +
-        '<p class="result-kicker">Juvenile data · ' + escapeHtml(stateName) + ' · ages 10–17</p>' +
-        '<h2>' + escapeHtml(area) + '</h2>' +
-        '<p class="period">Official age-based offence data · five-year view</p>' +
-        '<div class="error-box"><strong>Current juvenile category counts are not available here</strong>' +
-        '<p>The offence list in the area crime card counts recorded offences for all ages. It does not contain the alleged offender’s age.</p>' + body + '</div>' +
-        '<p class="note">In Queensland, juvenile means ages 10–17. QPS offender statistics count offence records, not unique young people.</p>' +
+      const source = state === "QLD" ? officialSources.Qld?.url || officialSources.QLD.url : officialSources[state]?.url || officialSources.OTH.url;
+      const heading = state === "QLD" ? "Queensland juvenile figures could not be loaded" : "Verified juvenile category counts are not available for this state";
+      const detail = state === "QLD"
+        ? "The official age-based feed did not return a complete council result. The yearly area crime figures above remain available; this panel will not make up juvenile counts."
+        : "The area crime figures above include all ages. Their categories do not identify an alleged offender’s age, so they cannot be used as juvenile figures.";
+      return '<article class="results-card" aria-label="Juvenile data availability for ' + escapeHtml(area) + '"><p class="result-kicker">Juvenile data · ' + escapeHtml(stateName) + ' · ages 10–17</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>' + heading + '</strong><p>' + detail + '</p>' + (reason ? '<p>' + escapeHtml(reason) + '</p>' : '') + '<p><a href="' + escapeHtml(source) + '" target="_blank" rel="noopener">Open official ' + escapeHtml(stateName) + ' crime statistics</a>' + (state === "QLD" ? '<br><a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Open Queensland’s LGA offender dataset</a>' : '') + '</p></div></article>';
+    }
+    function drawQldJuvenileResults(area, lgaName, records) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const monthNumbers = Object.fromEntries(months.map((month, index) => [month.toUpperCase(), index + 1]));
+      const parsed = records.map((record) => {
+        const match = String(record["Month Year"] || "").trim().match(/^([A-Z]{3})(\d{2})$/i);
+        if (!match || !monthNumbers[match[1].toUpperCase()]) return null;
+        return { record, month: monthNumbers[match[1].toUpperCase()], year: 2000 + Number(match[2]) };
+      }).filter(Boolean);
+      if (!parsed.length) throw new Error("The QPS file did not contain readable month and year records.");
+      const latest = parsed.reduce((newest, item) => item.year > newest.year || (item.year === newest.year && item.month > newest.month) ? item : newest);
+      const firstYear = Math.max(2018, latest.year - 4);
+      const firstMonth = firstYear === 2018 ? 3 : 1;
+      const selected = parsed.filter((item) =>
+        (item.year > firstYear || (item.year === firstYear && item.month >= firstMonth)) &&
+        (item.year < latest.year || (item.year === latest.year && item.month <= latest.month))
+      );
+      if (!selected.length) throw new Error("The QPS file does not contain a consistent ages 10–17 period.");
+      const years = Array.from({ length: latest.year - firstYear + 1 }, (_, index) => firstYear + index);
+      const annual = years.map((year) => {
+        const entries = selected.filter((item) => item.year === year);
+        return { year, total: entries.reduce((sum, item) => sum + qldJuvenileGroups.reduce((groupSum, group) => groupSum + (Number(item.record[group.field]) || 0), 0), 0) };
+      });
+      const fiveYearTotal = annual.reduce((sum, item) => sum + item.total, 0);
+      const max = Math.max(1, ...annual.map((item) => item.total));
+      const firstMonthLabel = months[firstMonth - 1];
+      const latestMonthLabel = months[latest.month - 1];
+      const periodLabel = firstMonthLabel + " " + firstYear + "–" + latestMonthLabel + " " + latest.year;
+      const yearRows = annual.map((item) => {
+        const fromMonth = item.year === firstYear ? firstMonth : 1;
+        const toMonth = item.year === latest.year ? latest.month : 12;
+        const partial = fromMonth !== 1 || toMonth !== 12;
+        const label = item.year + (partial ? " · " + months[fromMonth - 1] + "–" + months[toMonth - 1] : "");
+        return '<div class="year-row"><div class="year-head"><strong>' + label + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (item.total / max * 100).toFixed(2) + '%"></i></div><span class="bar-value" aria-label="' + escapeHtml(item.total.toLocaleString("en-AU") + " juvenile offence records") + '">' + item.total.toLocaleString("en-AU") + '</span></div></div>';
+      }).join("");
+      const groupTotals = qldJuvenileGroups.map((group) => ({
+        label: group.label,
+        count: selected.reduce((sum, item) => sum + (Number(item.record[group.field]) || 0), 0)
+      })).filter((group) => group.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+      const groupRows = groupTotals.map((group) => '<div class="offence-row"><strong>' + escapeHtml(group.label) + '</strong><span>' + group.count.toLocaleString("en-AU") + '</span></div>').join("");
+      const lastFullYear = latest.month === 12 ? latest.year : latest.year - 1;
+      const lastFullYearTotal = annual.find((item) => item.year === lastFullYear)?.total;
+      const lastFullYearMetric = lastFullYearTotal == null ? "Unavailable" : lastFullYearTotal.toLocaleString("en-AU");
+      return '<article class="results-card" aria-label="Juvenile offence records for ' + escapeHtml(area) + '">' +
+        '<p class="result-kicker">Juvenile offender offence records · Queensland · ages 10–17</p><h2>' + escapeHtml(area) + '</h2>' +
+        '<p class="period">' + escapeHtml(lgaName) + ' · published QPS period ' + escapeHtml(periodLabel) + '</p>' +
+        '<div class="summary"><div class="metric"><span>Five-year offence records</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + '</strong><small>Whole local government area</small></div>' +
+        '<div class="metric"><span>Last full year (' + lastFullYear + ')</span><strong>' + lastFullYearMetric + '</strong><small>QPS juvenile offence records</small></div>' +
+        '<div class="metric"><span>Latest published month</span><strong>' + latestMonthLabel + ' ' + latest.year + '</strong><small>Current QPS LGA file ends here</small></div></div>' +
+        '<h3 class="section-title">Juvenile offence records by year</h3><div class="year-list">' + yearRows + '</div>' +
+        '<h3 class="section-title">QPS offence groups · period total</h3><div class="offence-list">' + groupRows + '</div>' +
+        '<div class="division-note"><strong>Area covered</strong><br>The app matched this suburb to ' + escapeHtml(lgaName) + '. These figures cover the whole council area, not this suburb alone.</div>' +
+        '<p class="note">QPS counts offence records linked to action against an offender. They are not a count of unique young people or of every crime reported to police. The 2018 bar starts in March because QPS changed the juvenile age definition from 10–16 to 10–17 on 12 February 2018. The latest year is partial when the source stops before December.</p>' +
+        '<p class="note">Source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service reported offender data</a> and <a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Queensland Open Data LGA offender file</a>. The file is refreshed when QPS publishes new LGA rows.</p>' +
         '</article>';
     }
     function appendJuvenileDataView(area, state) {
-      resultHost.insertAdjacentHTML("afterbegin", drawJuvenileDataView(area, state));
+      if (state !== "QLD") {
+        resultHost.insertAdjacentHTML("afterbegin", drawJuvenileUnavailable(area, state));
+        return;
+      }
+      resultHost.insertAdjacentHTML("afterbegin", drawJuvenileLoading(area));
+      const panel = resultHost.firstElementChild;
+      (async () => {
+        try {
+          const localityLga = await getQldLgaForSuburb(area);
+          const lgaName = await matchQldJuvenileLgaName(localityLga);
+          const records = await getQldJuvenileRecords(lgaName);
+          if (panel?.isConnected) panel.outerHTML = drawQldJuvenileResults(area, lgaName, records);
+        } catch (error) {
+          if (panel?.isConnected) panel.outerHTML = drawJuvenileUnavailable(area, state, error?.message || "");
+        }
+      })();
     }
     function showUnavailable(area, state, population, reason) {
       const source = officialSources[state];
