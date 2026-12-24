@@ -85,6 +85,13 @@
     .metric span, .metric small { display: block; color: #5b6875; font-size: .81rem; line-height: 1.35; }
     .metric strong { display: block; margin: .25rem 0; color: #172b3d; font-size: clamp(1.25rem, 5vw, 1.7rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
     .section-title { margin: 1.4rem 0 .75rem; font-size: 1.15rem; letter-spacing: -.02em; }
+    .result-tabs-wrap { margin: 1rem 0 .75rem; padding: .4rem; border: 1px solid #d5e0e8; border-radius: 1rem; background: #edf3f7; }
+    .result-tabs-intro { margin: .12rem .45rem .45rem; color: #566979; font-size: .82rem; font-weight: 620; }
+    .result-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+    .result-tab { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; min-height: 3.1rem; padding: .55rem .6rem; border: 1px solid transparent; border-radius: .72rem; background: transparent; color: #40576d; font-size: .86rem; font-weight: 720; line-height: 1.2; text-align: center; box-shadow: none; }
+    .result-tab:hover:not(:disabled) { border-color: #c5d4df; background: rgba(255, 255, 255, .62); transform: none; box-shadow: none; }
+    .result-tab[aria-selected="true"] { border-color: #c7d5df; background: #fff; color: #17324d; box-shadow: 0 2px 7px rgba(27, 53, 78, .08); }
+    .result-view[hidden] { display: none !important; }
     .year-list { display: grid; gap: .8rem; }
     .year-row { padding: .7rem .8rem; border: 1px solid #e0e6eb; border-radius: .75rem; background: #fff; }
     .year-head { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-bottom: .45rem; }
@@ -633,12 +640,31 @@
         '</article>';
     }
     function appendJuvenileDataView(area, state) {
-      if (state !== "QLD") {
-        resultHost.insertAdjacentHTML("afterbegin", drawJuvenileUnavailable(area, state));
-        return;
-      }
-      resultHost.insertAdjacentHTML("afterbegin", drawJuvenileLoading(area));
-      const panel = resultHost.firstElementChild;
+      const areaMarkup = resultHost.innerHTML;
+      const juvenileMarkup = state === "QLD"
+        ? drawJuvenileLoading(area)
+        : drawJuvenileUnavailable(area, state);
+      resultHost.innerHTML =
+        '<div class="result-tabs-wrap">' +
+          '<p class="result-tabs-intro">Choose one set of figures to view</p>' +
+          '<div class="result-tabs" role="tablist" aria-label="Crime information">' +
+            '<button class="result-tab" id="area-crime-tab" type="button" role="tab" aria-selected="true" aria-controls="area-crime-view" data-view="area">Area crime · all ages</button>' +
+            '<button class="result-tab" id="juvenile-crime-tab" type="button" role="tab" aria-selected="false" aria-controls="juvenile-crime-view" data-view="juvenile">Juvenile · ages 10–17</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="result-view" id="area-crime-view" role="tabpanel" aria-labelledby="area-crime-tab">' + areaMarkup + '</div>' +
+        '<div class="result-view" id="juvenile-crime-view" role="tabpanel" aria-labelledby="juvenile-crime-tab" hidden>' + juvenileMarkup + '</div>';
+      const tabs = [...resultHost.querySelectorAll(".result-tab")];
+      const areaView = resultHost.querySelector("#area-crime-view");
+      const juvenileView = resultHost.querySelector("#juvenile-crime-view");
+      tabs.forEach((tab) => tab.addEventListener("click", () => {
+        const showArea = tab.dataset.view === "area";
+        tabs.forEach((item) => item.setAttribute("aria-selected", String(item === tab)));
+        areaView.hidden = !showArea;
+        juvenileView.hidden = showArea;
+      }));
+      if (state !== "QLD") return;
+      const panel = juvenileView.querySelector(".results-card");
       (async () => {
         try {
           const localityLga = await getQldLgaForSuburb(area);
