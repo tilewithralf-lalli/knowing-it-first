@@ -24,3 +24,14 @@ The app links to official sources when an exact feed is unavailable. The audit i
 ## Runtime note
 
 The live web page reads the NSW, Victoria and South Australia crime bundle from area-crime-data.json.gz on GitHub Pages and decompresses it in the browser. It falls back to the separate crime-help-australia JSON endpoint if the GitHub file cannot be loaded or the browser cannot decompress gzip. Queensland still uses that service’s live QPS API proxy. Keep credentials and server-only files out of the public repository.
+
+## Juvenile age view
+
+The web app includes a separate **Juvenile data (10–17)** source view. It does not filter the existing suburb crime totals, because the crime bundle contains area incident counts but no offender age field.
+
+- NSW: BOCSAR provides a suburb selector and an age filter where the selected offence and counting unit support it.
+- Queensland: QPS publishes age-based offender offence counts by LGA, police district and region, not as exact-suburb figures. Counts are offences, not unique people.
+- Victoria: the Crime Statistics Agency publishes alleged-offender incident tables by LGA; the current suburb feed does not include offender age.
+- Other states and territories: the ABS publishes youth offender statistics at state and territory level, not for exact suburbs.
+
+The label **Juvenile** uses the standard 10–17 age band. It is not the same as under 21, which also includes people aged 18–20. The app links to official sources and identifies their geographic scope rather than applying an age label to all incidents.
