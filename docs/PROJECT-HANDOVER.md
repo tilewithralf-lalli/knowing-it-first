@@ -60,6 +60,17 @@ This audit confirms that exact suburb crime charts are not yet available for eve
 
 See data/README.md for source URLs and attribution details.
 
+## Juvenile data view
+
+The search form has a separate **Juvenile data (10–17)** choice. It is an official-source guide, not an age filter for the app’s suburb crime chart. The current suburb crime bundle has no alleged-offender age field.
+
+- NSW BOCSAR provides suburb selection and an age filter when the selected offence and counting unit support it.
+- Queensland QPS offender statistics are available at LGA, police district and region level, not exact-suburb level. Counts represent offences, not unique people.
+- Victoria’s Crime Statistics Agency publishes alleged-offender incident tables by LGA, which are broader than a suburb.
+- For other states and territories, the source view links to ABS youth-offender statistics at state and territory level.
+
+Juvenile reporting generally means ages 10–17. This differs from “under 21”, which also includes ages 18–20. The app keeps its existing all-age suburb results separate from these source links.
+
 ## Verified live check
 
 A live page check using Currumbin Valley, Queensland returned 2,084 residents from the 2021 Census, 234 recorded offences across the five displayed periods, and a 2025 rate of 31.2 per 1,000 residents. The annual totals shown were 31 for 2022, 67 for 2023, 52 for 2024, 65 for 2025 and 19 for 2026 year to date.
