@@ -474,18 +474,21 @@
     }
     function drawJuvenileDataView(area, state) {
       const stateName = states[state] || "Australia";
-      const scopeText = state === "QLD"
-        ? "The latest detailed QPS offender file by local government area ends in July 2022. It cannot provide a current five-year juvenile list for this suburb."
-        : "The official public sources used by this app do not provide a verified current five-year juvenile offence list for this suburb.";
+      const qpsLgaCsv = "https://open-crime-data.s3-ap-southeast-2.amazonaws.com/Crime%20Statistics/LGA_Reported_Offenders_Number.csv";
+      const body = state === "QLD"
+        ? '<p>The QPS LGA offender file is the right source: it has age and offence categories. Its figures cover the whole Local Government Area, not this suburb alone.</p>' +
+          '<p>The QPS page currently warns that some data links are temporarily unavailable, and the LGA download returns Access Denied here. The archived copy on Queensland Open Data ends in July 2022, so it cannot provide the latest five years.</p>' +
+          '<p><a href="' + qpsLgaCsv + '" target="_blank" rel="noopener">Open QPS LGA reported offender file</a><br><a href="' + escapeHtml(officialSources.Qld?.url || officialSources.QLD.url) + '" target="_blank" rel="noopener">Open QPS maps and statistics</a></p>'
+        : '<p>The official public sources used by this app do not provide a verified current five-year juvenile offence list for this suburb.</p>' +
+          '<p>The all-age offence list in the area crime card does not contain the alleged offender’s age, so those counts cannot be turned into juvenile figures.</p>' +
+          '<p><a href="' + escapeHtml(officialSources[state]?.url || officialSources.OTH.url) + '" target="_blank" rel="noopener">Open the official ' + escapeHtml(stateName) + ' crime statistics</a></p>';
       return '<article class="results-card" aria-label="Juvenile data availability for ' + escapeHtml(area) + '">' +
         '<p class="result-kicker">Juvenile data · ' + escapeHtml(stateName) + ' · ages 10–17</p>' +
         '<h2>' + escapeHtml(area) + '</h2>' +
-        '<p class="period">Verified local juvenile offence categories · five years</p>' +
-        '<div class="error-box"><strong>Current local figures are not published in the matching detail</strong>' +
-        '<p>The offence list in the area crime card counts recorded offences for all ages. It does not contain the alleged offender’s age, so those counts cannot be turned into juvenile figures.</p>' +
-        '<p>' + escapeHtml(scopeText) + ' The Queensland-wide ABS totals are not this suburb’s figures, so they are not shown here.</p>' +
-        '<p><a href="' + escapeHtml(officialSources[state]?.url || officialSources.OTH.url) + '" target="_blank" rel="noopener">Open the official ' + escapeHtml(stateName) + ' crime statistics</a></p></div>' +
-        '<p class="note">Juvenile means ages 10–17 in Queensland. QPS offender statistics count offence records, not unique young people.</p>' +
+        '<p class="period">Official age-based offence data · five-year view</p>' +
+        '<div class="error-box"><strong>Current juvenile category counts are not available here</strong>' +
+        '<p>The offence list in the area crime card counts recorded offences for all ages. It does not contain the alleged offender’s age.</p>' + body + '</div>' +
+        '<p class="note">In Queensland, juvenile means ages 10–17. QPS offender statistics count offence records, not unique young people.</p>' +
         '</article>';
     }
     function appendJuvenileDataView(area, state) {
