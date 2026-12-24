@@ -64,4 +64,4 @@ A live page check using Currumbin Valley, Queensland returned 2,084 residents fr
 
 ## Public wording
 
-The copy-ready Facebook post is in docs/FACEBOOK-POST.md. A media enquiry was sent to the Gold Coast Bulletin, 9News and Guardian Australia on 24 December 2026. Guardian Australia sent an automatic receipt; publication has not been confirmed.
+The copy-ready Facebook post is in docs/FACEBOOK-POST.md. A media enquiry was sent to the Gold Coast Bulletin, 9News and Guardian Australia on 24 December 2026, followed by individual enquiries to the Sydney Morning Herald, The Age, The Advertiser, The West Australian, The Mercury, The Canberra Times and NT News. Guardian Australia sent an automatic receipt; publication has not been confirmed.
