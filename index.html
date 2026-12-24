@@ -108,6 +108,16 @@
     .offence-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .55rem .7rem; border-radius: .55rem; background: #f5f7f9; }
     .offence-row strong { font-weight: 610; }
     .offence-row span { flex: 0 0 auto; font-weight: 780; }
+    .offence-detail { overflow: hidden; border-radius: .6rem; background: #f5f7f9; }
+    .offence-detail > summary { list-style: none; cursor: pointer; }
+    .offence-detail > summary::-webkit-details-marker { display: none; }
+    .offence-detail > summary::after { content: "+"; flex: 0 0 auto; margin-left: .45rem; color: #527da5; font-size: 1.05rem; font-weight: 800; }
+    .offence-detail[open] > summary { border-bottom: 1px solid #dce3e9; border-radius: .55rem .55rem 0 0; background: #eaf1f6; }
+    .offence-detail[open] > summary::after { content: "−"; }
+    .offence-years { display: grid; padding: .2rem .7rem .5rem; }
+    .offence-year-row { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; padding: .42rem .1rem; border-bottom: 1px solid #e3e9ee; color: #46596b; font-size: .88rem; }
+    .offence-year-row:last-child { border-bottom: 0; }
+    .offence-year-row strong { color: #17324d; font-weight: 760; }
     .status-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-top: .65rem; }
     .status-count { padding: .45rem .5rem; border-radius: .55rem; background: #f3f6f8; text-align: center; }
     .status-count span, .status-count strong { display: block; }
@@ -497,14 +507,27 @@
       const years = Array.from({ length: 5 }, (_, index) => yearNow - 4 + index);
       const totals = new Map(years.map((year) => [year, { all: 0 }]));
       const types = new Map();
-      for (const record of records) { const year = localYear(record.startDate); if (!totals.has(year)) continue; const row = totals.get(year); row.all += record.count; const name = offenceNames[record.code] || "Other or unclassified"; types.set(name, (types.get(name) || 0) + record.count); }
+      for (const record of records) {
+        const year = localYear(record.startDate);
+        if (!totals.has(year)) continue;
+        const row = totals.get(year);
+        row.all += record.count;
+        const name = offenceNames[record.code] || "Other or unclassified";
+        if (!types.has(name)) types.set(name, new Map(years.map((itemYear) => [itemYear, 0])));
+        const byYear = types.get(name);
+        byYear.set(year, (byYear.get(year) || 0) + record.count);
+      }
       const sum = years.reduce((total, year) => total + totals.get(year).all, 0);
       const fullYear = yearNow - 1;
       const max = Math.max(1, ...years.map((year) => totals.get(year).all));
       const yearRows = years.map((year) => { const row = totals.get(year); return '<div class="year-row"><div class="year-head"><strong>' + year + (year === yearNow ? " · year to date" : "") + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (row.all / max * 100).toFixed(2) + '%"></i></div><span class="bar-value">' + row.all.toLocaleString("en-AU") + '</span></div></div>'; }).join("");
-      const typeRows = Array.from(types.entries()).sort((a, b) => b[1] - a[1]).map(([name, count]) => '<div class="offence-row"><strong>' + escapeHtml(name) + '</strong><span>' + count.toLocaleString("en-AU") + '</span></div>').join("");
+      const typeRows = Array.from(types.entries()).map(([name, byYear]) => {
+        const count = years.reduce((total, year) => total + (byYear.get(year) || 0), 0);
+        const yearlyRows = years.map((year) => '<div class="offence-year-row"><span>' + year + (year === yearNow ? " · year to date" : "") + '</span><strong>' + (byYear.get(year) || 0).toLocaleString("en-AU") + '</strong></div>').join("");
+        return { name, count, markup: '<details class="offence-detail"><summary class="offence-row"><strong>' + escapeHtml(name) + '</strong><span>' + count.toLocaleString("en-AU") + '</span></summary><div class="offence-years" aria-label="' + escapeHtml(name) + ' yearly counts">' + yearlyRows + '</div></details>' };
+      }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map((item) => item.markup).join("");
       const boundaryNote = boundaryCount > 1 ? ' · ' + boundaryCount + ' matching QPS boundary sections combined' : '';
-      return '<article class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><p class="period">Queensland Police Service · five calendar years · current year is partial' + boundaryNote + '</p><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-year total</span><strong>' + sum.toLocaleString("en-AU") + '</strong><small>Published QPS offence groups</small></div><div class="metric"><span>' + fullYear + ' rate</span><strong>' + (population ? (totals.get(fullYear).all / population * 1000).toFixed(1) : "Unavailable") + '</strong><small>per 1,000 residents</small></div></div><h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><div class="offence-list">' + (typeRows || '<p class="note">No records were returned for these years.</p>') + '</div><p class="note">This view uses the offence groups published by the QPS map. Counts can change as records are reviewed. The public map data used here does not provide solved or unsolved status for each record. Official source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service maps and statistics</a>. This is information for your decision, not a safety rating.</p></article>';
+      return '<article class="results-card"><p class="result-kicker">Area crime snapshot · Queensland</p><h2>' + escapeHtml(area) + '</h2><p class="period">Queensland Police Service · five calendar years · current year is partial' + boundaryNote + '</p><div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-year total</span><strong>' + sum.toLocaleString("en-AU") + '</strong><small>Published QPS offence groups</small></div><div class="metric"><span>' + fullYear + ' rate</span><strong>' + (population ? (totals.get(fullYear).all / population * 1000).toFixed(1) : "Unavailable") + '</strong><small>per 1,000 residents</small></div></div><h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><p class="note">Tap a category to see its count for each year, including zeroes.</p><div class="offence-list">' + (typeRows || '<p class="note">No records were returned for these years.</p>') + '</div><p class="note">This view uses the offence groups published by the QPS map. Counts can change as records are reviewed. The public map data used here does not provide solved or unsolved status for each record. Official source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service maps and statistics</a>. This is information for your decision, not a safety rating.</p></article>';
     }
     const qldJuvenileGroups = [
       { field: "Offences Against the Person", label: "Offences against the person" },
