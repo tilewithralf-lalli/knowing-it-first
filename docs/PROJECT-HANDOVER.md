@@ -2,6 +2,8 @@
 
 Updated 24 December 2026
 
+**Status: Done so far.** The live app, GitHub data setup, Drive handover and initial media outreach are in place. Wider suburb coverage and media replies can continue.
+
 ## Live app and repository
 
 - Public web app: https://tilewithralf-lalli.github.io/knowing-it-first/
