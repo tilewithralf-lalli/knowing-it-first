@@ -1,4 +1,4 @@
-const CACHE_NAME = "knowing-it-first-pages-v72";
+const CACHE_NAME = "knowing-it-first-pages-v73";
 const APP_BASE = new URL("./", self.location.href);
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./app-icon.svg"].map((path) => new URL(path, APP_BASE).href);
 
