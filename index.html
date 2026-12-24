@@ -87,6 +87,9 @@
     .section-title { margin: 1.4rem 0 .75rem; font-size: 1.15rem; letter-spacing: -.02em; }
     .result-tabs-wrap { position: sticky; top: 3.2rem; z-index: 4; margin: .5rem 0 .75rem; padding: .4rem; border: 1px solid #c9d7e1; border-radius: 1rem; background: rgba(237, 243, 247, .97); box-shadow: 0 5px 14px rgba(27, 53, 78, .1); backdrop-filter: blur(12px); }
     .result-tabs-intro { margin: .12rem .45rem .45rem; color: #566979; font-size: .82rem; font-weight: 620; }
+    .juvenile-city-form { display: grid; gap: .6rem; margin-top: .75rem; }
+    .juvenile-city-form button { width: 100%; min-width: 0; }
+
     .result-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
     .result-tab { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; min-height: 3.1rem; padding: .55rem .6rem; border: 1px solid transparent; border-radius: .72rem; background: transparent; color: #40576d; font-size: .86rem; font-weight: 720; line-height: 1.2; text-align: center; box-shadow: none; }
     .result-tab:hover:not(:disabled) { border-color: #c5d4df; background: rgba(255, 255, 255, .62); transform: none; box-shadow: none; }
@@ -584,7 +587,7 @@
         : "The area crime figures above include all ages. Their categories do not identify an alleged offender’s age, so they cannot be used as juvenile figures.";
       return '<article class="results-card" aria-label="Juvenile data availability for ' + escapeHtml(area) + '"><p class="result-kicker">Juvenile data · ' + escapeHtml(stateName) + ' · ages 10–17</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>' + heading + '</strong><p>' + detail + '</p>' + (reason ? '<p>' + escapeHtml(reason) + '</p>' : '') + '<p><a href="' + escapeHtml(source) + '" target="_blank" rel="noopener">Open official ' + escapeHtml(stateName) + ' crime statistics</a>' + (state === "QLD" ? '<br><a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Open Queensland’s LGA offender dataset</a>' : '') + '</p></div></article>';
     }
-    function drawQldJuvenileResults(area, lgaName, records) {
+    function drawQldJuvenileResults(area, lgaName, records, cityMode = false) {
       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const monthNumbers = Object.fromEntries(months.map((month, index) => [month.toUpperCase(), index + 1]));
       const parsed = records.map((record) => {
@@ -611,6 +614,10 @@
       const firstMonthLabel = months[firstMonth - 1];
       const latestMonthLabel = months[latest.month - 1];
       const periodLabel = firstMonthLabel + " " + firstYear + "–" + latestMonthLabel + " " + latest.year;
+      const displayArea = cityMode ? lgaName : area;
+      const scopeNote = cityMode
+        ? "These figures cover the full " + escapeHtml(lgaName) + " local government area."
+        : "The app matched this suburb to " + escapeHtml(lgaName) + ". These figures cover the whole council area, not this suburb alone.";
       const yearRows = annual.map((item) => {
         const fromMonth = item.year === firstYear ? firstMonth : 1;
         const toMonth = item.year === latest.year ? latest.month : 12;
@@ -626,39 +633,88 @@
       const lastFullYear = latest.month === 12 ? latest.year : latest.year - 1;
       const lastFullYearTotal = annual.find((item) => item.year === lastFullYear)?.total;
       const lastFullYearMetric = lastFullYearTotal == null ? "Unavailable" : lastFullYearTotal.toLocaleString("en-AU");
-      return '<article class="results-card" aria-label="Juvenile offence records for ' + escapeHtml(area) + '">' +
-        '<p class="result-kicker">Juvenile offender offence records · Queensland · ages 10–17</p><h2>' + escapeHtml(area) + '</h2>' +
-        '<p class="period">' + escapeHtml(lgaName) + ' · published QPS period ' + escapeHtml(periodLabel) + '</p>' +
-        '<div class="summary"><div class="metric"><span>Five-year offence records</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + '</strong><small>Whole local government area</small></div>' +
+      return '<article class="results-card" aria-label="Juvenile offence records for ' + escapeHtml(displayArea) + '">' +
+        '<p class="result-kicker">Juvenile offender offence records · Queensland · ages 10–17</p><h2>' + escapeHtml(displayArea) + '</h2>' +
+        '<p class="period">' + (cityMode ? 'Whole local government area · published QPS period ' : escapeHtml(lgaName) + ' · published QPS period ') + escapeHtml(periodLabel) + '</p>' +
+        '<div class="summary"><div class="metric"><span>Published-period offence records</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + '</strong><small>Whole local government area</small></div>' +
         '<div class="metric"><span>Last full year (' + lastFullYear + ')</span><strong>' + lastFullYearMetric + '</strong><small>QPS juvenile offence records</small></div>' +
         '<div class="metric"><span>Latest published month</span><strong>' + latestMonthLabel + ' ' + latest.year + '</strong><small>Public QPS LGA copy ends here</small></div></div>' +
         '<h3 class="section-title">Juvenile offence records by year</h3><div class="year-list">' + yearRows + '</div>' +
         '<h3 class="section-title">QPS offence groups · period total</h3><div class="offence-list">' + groupRows + '</div>' +
-        '<div class="division-note"><strong>Area covered</strong><br>The app matched this suburb to ' + escapeHtml(lgaName) + '. These figures cover the whole council area, not this suburb alone.</div>' +
+        '<div class="division-note"><strong>Area covered</strong><br>' + scopeNote + '</div>' +
         '<p class="note">QPS counts offence records linked to action against an offender. They are not a count of unique young people or of every crime reported to police. The 2018 bar starts in March because QPS changed the juvenile age definition from 10–16 to 10–17 on 12 February 2018. The latest year is partial when the source stops before December.</p>' +
         '<p class="note">Source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service reported offender data</a> and <a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Queensland Open Data LGA offender file</a>. The public QPS LGA copy used here ends in ' + escapeHtml(latestMonthLabel + ' ' + latest.year) + '.</p>' +
         '</article>';
     }
-    function drawJuvenileScopeNotice(area, state) {
+    function drawJuvenileCityPanel(area, state) {
       if (state !== "QLD") return drawJuvenileUnavailable(area, state);
-      return '<article class="results-card" aria-label="Suburb-level juvenile data availability for ' + escapeHtml(area) + '">' +
-        '<p class="result-kicker">Juvenile figures · Queensland · ages 10–17</p><h2>' + escapeHtml(area) + '</h2>' +
-        '<div class="error-box"><strong>Exact-suburb juvenile figures are not published</strong>' +
-        '<p>The public Queensland Police juvenile data is grouped for the whole local government area. For this search, that means Gold Coast City Council, not ' + escapeHtml(area) + '.</p>' +
-        '<p>The council-wide file currently ends in July 2022 and counts offence records linked to offenders. It cannot be compared with this suburb’s five-year all-crime total.</p>' +
-        '<p>To keep the suburb result accurate, the app does not show the council-wide total as a figure for this suburb.</p>' +
-        '<p><a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Open Queensland Police reported offender data</a><br>' +
-        '<a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Open Queensland LGA offender file</a></p></div></article>';
+      return '<article class="results-card" aria-label="Juvenile figures by Queensland city or council area">' +
+        '<p class="result-kicker">Juvenile figures · Queensland · ages 10–17</p><h2>Choose a city or council area</h2>' +
+        '<p class="period">Enter a Queensland city, such as Gold Coast. The official age-based data is grouped by local government area, not suburb.</p>' +
+        '<div class="juvenile-city-form"><div><label for="juvenile-city-input">City or council area</label>' +
+        '<input id="juvenile-city-input" type="text" list="juvenile-city-options" autocomplete="off" placeholder="For example, Gold Coast">' +
+        '<datalist id="juvenile-city-options"></datalist></div>' +
+        '<button id="juvenile-city-button" type="button">Show juvenile figures</button></div>' +
+        '<p id="juvenile-city-status" class="note" role="status">The public QPS council file currently ends in July 2022. The chart will show the latest years available in that file.</p>' +
+        '</article><div id="juvenile-city-output"></div>';
+    }
+    function attachJuvenileCitySearch(area, state) {
+      if (state !== "QLD") return;
+      const panel = resultHost.querySelector("#juvenile-crime-view");
+      const input = panel?.querySelector("#juvenile-city-input");
+      const list = panel?.querySelector("#juvenile-city-options");
+      const button = panel?.querySelector("#juvenile-city-button");
+      const status = panel?.querySelector("#juvenile-city-status");
+      const output = panel?.querySelector("#juvenile-city-output");
+      if (!input || !list || !button || !status || !output) return;
+      getQldJuvenileLgaNames().then((names) => {
+        list.innerHTML = names.slice().sort((a, b) => a.localeCompare(b)).map((name) => '<option value="' + escapeHtml(name) + '"></option>').join("");
+      }).catch(() => {
+        status.textContent = "Type a Queensland city or council area, then press Show juvenile figures.";
+      });
+      const showFigures = async () => {
+        const city = input.value.trim();
+        if (!city) {
+          status.textContent = "Enter a Queensland city or council area, for example Gold Coast.";
+          input.focus();
+          return;
+        }
+        button.disabled = true;
+        button.textContent = "Loading figures…";
+        status.textContent = "Finding that council area and loading its published QPS figures…";
+        output.innerHTML = "";
+        try {
+          const lgaName = await matchQldJuvenileLgaName(city);
+          const records = await getQldJuvenileRecords(lgaName);
+          if (!panel.isConnected) return;
+          output.innerHTML = drawQldJuvenileResults(city, lgaName, records, true);
+          status.textContent = "Showing whole-council figures for " + lgaName + ". The public file ends in July 2022.";
+        } catch (error) {
+          if (panel.isConnected) status.textContent = error?.message || "The official juvenile figures could not be loaded.";
+        } finally {
+          if (panel.isConnected) {
+            button.disabled = false;
+            button.textContent = "Show juvenile figures";
+          }
+        }
+      };
+      button.addEventListener("click", showFigures);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          showFigures();
+        }
+      });
     }
     function appendJuvenileDataView(area, state) {
       const areaMarkup = resultHost.innerHTML;
-      const juvenileMarkup = drawJuvenileScopeNotice(area, state);
+      const juvenileMarkup = drawJuvenileCityPanel(area, state);
       resultHost.innerHTML =
         '<div class="result-tabs-wrap">' +
           '<p class="result-tabs-intro">Choose one set of figures to view</p>' +
           '<div class="result-tabs" role="tablist" aria-label="Crime information">' +
             '<button class="result-tab" id="area-crime-tab" type="button" role="tab" aria-selected="true" aria-controls="area-crime-view" data-view="area">All crimes in this suburb</button>' +
-            '<button class="result-tab" id="juvenile-crime-tab" type="button" role="tab" aria-selected="false" aria-controls="juvenile-crime-view" data-view="juvenile">Juvenile crimes only</button>' +
+            '<button class="result-tab" id="juvenile-crime-tab" type="button" role="tab" aria-selected="false" aria-controls="juvenile-crime-view" data-view="juvenile">Juvenile figures by city</button>' +
           '</div>' +
         '</div>' +
         '<div class="result-view" id="area-crime-view" role="tabpanel" aria-labelledby="area-crime-tab">' + areaMarkup + '</div>' +
@@ -672,6 +728,7 @@
         areaView.hidden = !showArea;
         juvenileView.hidden = showArea;
       }));
+      attachJuvenileCitySearch(area, state);
     }
     function showUnavailable(area, state, population, reason) {
       const source = officialSources[state];
