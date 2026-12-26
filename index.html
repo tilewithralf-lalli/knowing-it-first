@@ -263,12 +263,12 @@
     <section class="search-section" id="area-search" aria-labelledby="search-title">
       <div class="search-heading"><div><p class="eyebrow">Start here</p><h2 id="search-title">Search an Australian place</h2><p>Choose a suburb, city or state. Results say exactly what area the figures cover.</p></div></div>
       <form class="search-card" id="area-search-form">
-      <div class="search-entry search-mode"><label for="search-mode">Search by</label><select id="search-mode" name="search-mode"><option value="suburb" selected>Suburb or locality</option><option value="city">City or council area</option><option value="state">State or territory</option></select></div>
+      <div class="search-entry search-mode"><label for="search-mode">Search by</label><select id="search-mode" name="search-mode"><option value="auto" selected>Any place · automatic</option><option value="suburb">Suburb or locality</option><option value="city">City or council area</option><option value="state">State or territory</option></select></div>
       <div class="search-entry" id="place-entry"><label id="place-label" for="suburb">Which suburb or locality are you looking at?</label>
       <input id="suburb" name="suburb" type="search" placeholder="For example, Currumbin Valley" autocomplete="off" required></div>
       <div class="search-entry" id="state-entry"><label id="state-label" for="state">State or territory (optional)</label><select id="state" name="state"><option value="auto">Find it automatically</option><option value="NSW">New South Wales</option><option value="VIC">Victoria</option><option value="QLD">Queensland</option><option value="SA">South Australia</option><option value="WA">Western Australia</option><option value="TAS">Tasmania</option><option value="ACT">ACT</option><option value="NT">Northern Territory</option><option value="OTH">Other Australian territories</option></select></div>
       <button type="submit" id="search-button">Show area results</button>
-      <p class="search-note" id="search-note">Juvenile offender records appear automatically with area results when an official age-based series is available. They may describe a wider area than the searched suburb.</p>
+      <p class="search-note" id="search-note">Enter a suburb, city or state in the same search box. City and state names are recognised automatically; the result keeps its published yearly chart.</p>
       </form>
     </section>
     <div id="results" aria-live="polite"></div>
@@ -535,21 +535,55 @@
       const mode = searchModeInput.value;
       const stateMode = mode === "state";
       const cityMode = mode === "city";
+      const autoMode = mode === "auto";
       placeEntry.hidden = stateMode;
       input.disabled = stateMode;
       input.required = !stateMode;
       stateInput.required = stateMode;
-      placeLabel.textContent = cityMode ? "Which city or council area are you looking at?" : "Which suburb or locality are you looking at?";
-      input.placeholder = cityMode ? "For example, Melbourne or Gold Coast" : "For example, Currumbin Valley";
+      placeLabel.textContent = cityMode ? "Which city or council area are you looking at?" : autoMode ? "Which Australian place are you looking at?" : "Which suburb or locality are you looking at?";
+      input.placeholder = cityMode ? "For example, Melbourne or Gold Coast" : autoMode ? "For example, Melbourne, Currumbin Valley or Victoria" : "For example, Currumbin Valley";
       stateLabel.textContent = stateMode ? "Choose a state or territory" : "State or territory (optional)";
-      searchNote.textContent = mode === "suburb"
-        ? "Juvenile offender records appear automatically with area results when an official age-based series is available. They may describe a wider area than the searched suburb."
-        : mode === "city"
-          ? "Capital cities use ABS Greater Capital City boundaries. Other cities use an ABS council-area boundary. Results explain which suburb records were included."
-          : "State results combine the published suburb/locality rows available in the app. The result explains their coverage and source.";
-      searchButton.textContent = stateMode ? "Show state results" : cityMode ? "Show city results" : "Show area results";
+      searchNote.textContent = autoMode
+        ? "Type a suburb, city or state in this box. The app recognises city and state names and keeps the same yearly chart and category details."
+        : mode === "suburb"
+          ? "Juvenile offender records appear automatically with area results when an official age-based series is available. They may describe a wider area than the searched suburb."
+          : cityMode
+            ? "Capital cities use ABS Greater Capital City boundaries. Other cities use an ABS council-area boundary. Results explain which suburb records were included."
+            : "State results combine the published suburb/locality rows available in the app. The result explains their coverage and source.";
+      searchButton.textContent = stateMode ? "Show state results" : cityMode ? "Show city results" : autoMode ? "Search Australia-wide" : "Show area results";
     }
-    async function searchWideArea(scope, area, selectedState) {
+    function stateCodeFromSearch(value) {
+      const key = normalise(value).replace(/\s/g, "");
+      const names = {
+        nsw: "NSW", newsouthwales: "NSW",
+        vic: "VIC", victoria: "VIC",
+        qld: "QLD", queensland: "QLD",
+        sa: "SA", southaustralia: "SA",
+        wa: "WA", westernaustralia: "WA",
+        tas: "TAS", tasmania: "TAS",
+        act: "ACT", australiancapitalterritory: "ACT",
+        nt: "NT", northernterritory: "NT"
+      };
+      return names[key] || null;
+    }
+    async function searchAnyPlace(area, selectedState) {
+      const typedState = stateCodeFromSearch(area);
+      if (typedState) {
+        await searchWideArea("state", "", typedState);
+        return;
+      }
+      let cityBoundary = null;
+      const lookup = new AbortController();
+      const lookupTimer = setTimeout(() => lookup.abort(), 25000);
+      try { cityBoundary = await findCityBoundary(area, selectedState, lookup.signal); } catch {}
+      finally { clearTimeout(lookupTimer); }
+      if (cityBoundary) {
+        await searchWideArea("city", area, selectedState, cityBoundary);
+        return;
+      }
+      await searchArea(area, selectedState);
+    }
+    async function searchWideArea(scope, area, selectedState, knownBoundary = null) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 90000);
       try {
@@ -566,7 +600,7 @@
           appendJuvenileDataView(states[selectedState], selectedState, "state");
           return;
         }
-        const boundary = await findCityBoundary(area, selectedState, controller.signal);
+        const boundary = knownBoundary || await findCityBoundary(area, selectedState, controller.signal);
         if (!boundary) {
           showScopeUnavailable("city", area, selectedState === "auto" ? "OTH" : selectedState, "No matching ABS city or council boundary was found in the selected state. Try the city name without words such as “City” or “Council”, or choose another state.");
           return;
@@ -712,14 +746,21 @@
         const measure = source.measure.replace(/^recorded\s+/i, "").toLowerCase();
         return '<div class="year-row"><div class="year-head"><strong>' + escapeHtml(year.label) + (year.partial ? " · partial" : "") + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (count / max * 100).toFixed(2) + '%"></i></div><span class="bar-value" aria-label="' + escapeHtml(count.toLocaleString("en-AU") + " recorded " + measure) + '">' + count.toLocaleString("en-AU") + '</span></div></div>';
       }).join("");
-      const types = new Map();
-      for (const year of annual) for (const type of year.types) types.set(type.name, (types.get(type.name) || 0) + type.count);
-      const typeRows = Array.from(types.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, count]) => '<div class="offence-row"><strong>' + escapeHtml(name) + '</strong><span>' + count.toLocaleString("en-AU") + '</span></div>').join("");
+      const typeYears = new Map();
+      for (const year of annual) for (const type of year.types) {
+        if (!typeYears.has(type.name)) typeYears.set(type.name, new Map());
+        typeYears.get(type.name).set(String(year.key), Number(type.count) || 0);
+      }
+      const typeRows = [...typeYears.entries()].map(([name, byYear]) => {
+        const count = annual.reduce((sum, year) => sum + (byYear.get(String(year.key)) || 0), 0);
+        const yearlyRows = annual.map((year) => '<div class="offence-year-row"><span>' + escapeHtml(year.label) + '</span><strong>' + (byYear.get(String(year.key)) || 0).toLocaleString("en-AU") + '</strong></div>').join("");
+        return { name, count, markup: '<details class="offence-detail"><summary class="offence-row"><strong>' + escapeHtml(name) + '</strong><span>' + count.toLocaleString("en-AU") + '</span></summary><div class="offence-years" aria-label="' + escapeHtml(name) + ' yearly counts">' + yearlyRows + '</div></details>' };
+      }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map((item) => item.markup).join("");
       const sourceLink = '<a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">' + escapeHtml(source.name) + ' source</a>';
       const measure = source.measure.replace(/^recorded\s+/i, "").toLowerCase();
       return '<article class="results-card" aria-label="Five-year crime results for ' + escapeHtml(area) + '"><p class="result-kicker">Area crime snapshot · ' + escapeHtml(states[state]) + '</p><h2>' + escapeHtml(area) + '</h2><p class="period">All available offence categories from the official suburb data · five most recent published periods</p>' +
         '<div class="summary"><div class="metric"><span>2021 Census residents</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>Australian Bureau of Statistics</small></div><div class="metric"><span>Five-period total</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + '</strong><small>' + escapeHtml(source.measure) + '</small></div><div class="metric"><span>' + escapeHtml(fullPeriod?.label || "Latest full period") + ' rate</span><strong>' + rate + '</strong><small>per 1,000 2021 Census residents</small></div></div>' +
-        '<h3 class="section-title">Crime recorded in each period</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">All published offence types · five periods</h3><div class="offence-list">' + (typeRows || '<p class="note">The source file has no category rows for these periods.</p>') + '</div>' +
+        '<h3 class="section-title">Crime recorded in each period</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">All published offence types · five periods</h3><p class="note">Tap a category to see its count for each period, including zeroes.</p><div class="offence-list">' + (typeRows || '<p class="note">The source file has no category rows for these periods.</p>') + '</div>' +
         '<div class="division-note"><strong>Solved and unsolved status</strong><br>This suburb-level source does not publish a case status for each record, so this chart does not guess which crimes were solved.</div>' +
         '<p class="note">These are police-recorded ' + escapeHtml(measure) + '. They are not a safety rating. Periods follow ' + sourceLink + ' and are labelled above because jurisdictions use different reporting years and definitions. Population is from the ABS 2021 Census. Counts may be revised by police.</p><p class="note">Source attribution: ' + escapeHtml(source.attribution) + '. Licence: ' + escapeHtml(source.license) + '.</p></article>';
     }
@@ -1079,6 +1120,14 @@
         resultHost.innerHTML = '<section class="results-card" aria-label="Loading city crime results"><p class="result-kicker">City crime search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding its ABS city boundary and published crime figures…</p></section>';
         resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
         searchWideArea("city", area, chosenState);
+        return;
+      }
+      if (mode === "auto") {
+        searchButton.disabled = true;
+        searchButton.textContent = "Searching…";
+        resultHost.innerHTML = '<section class="results-card" aria-label="Searching Australian places"><p class="result-kicker">Australia-wide place search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Checking for a state or city, then loading the matching yearly figures…</p></section>';
+        resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
+        searchAnyPlace(area, chosenState);
         return;
       }
       searchButton.disabled = true;
