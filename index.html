@@ -86,6 +86,7 @@
     .search-card { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(11rem, .65fr); align-items: end; gap: .7rem 1rem; padding: 1.1rem 1.2rem; border-color: #cbd8e3; box-shadow: 0 10px 25px rgba(27, 53, 78, .07); }
     .search-card button { grid-column: 1 / -1; width: 100%; }
     .search-entry { min-width: 0; }
+    .search-mode { grid-column: 1 / -1; }
     .search-note { grid-column: 1 / -1; margin: -.1rem 0 0; color: #627182; font-size: .85rem; line-height: 1.4; }
     label { display: block; margin-bottom: .45rem; color: #485a6c; font-size: .93rem; font-weight: 700; }
     input, select { display: block; width: 100%; min-height: 3.6rem; padding: .75rem 1rem; border: 1px solid #bdc9d4; border-radius: .8rem; background: #fff; color: #172b3d; font: inherit; font-size: 1.05rem; box-shadow: inset 0 1px 2px rgba(23, 43, 61, .025); transition: border-color .18s ease, box-shadow .18s ease; }
@@ -260,13 +261,14 @@
       <div class="hero-art" aria-hidden="true"><span class="art-route"></span><span class="art-pin"><i></i></span><span class="art-card"><span>AREA SNAPSHOT</span><strong>One clear view</strong></span></div>
     </section>
     <section class="search-section" id="area-search" aria-labelledby="search-title">
-      <div class="search-heading"><div><p class="eyebrow">Start here</p><h2 id="search-title">Start with a suburb</h2><p>Type one place. Its results will appear underneath.</p></div></div>
+      <div class="search-heading"><div><p class="eyebrow">Start here</p><h2 id="search-title">Search an Australian place</h2><p>Choose a suburb, city or state. Results say exactly what area the figures cover.</p></div></div>
       <form class="search-card" id="area-search-form">
-      <div class="search-entry"><label for="suburb">Which suburb are you looking at?</label>
+      <div class="search-entry search-mode"><label for="search-mode">Search by</label><select id="search-mode" name="search-mode"><option value="suburb" selected>Suburb or locality</option><option value="city">City or council area</option><option value="state">State or territory</option></select></div>
+      <div class="search-entry" id="place-entry"><label id="place-label" for="suburb">Which suburb or locality are you looking at?</label>
       <input id="suburb" name="suburb" type="search" placeholder="For example, Currumbin Valley" autocomplete="off" required></div>
-      <div class="search-entry"><label for="state">State or territory</label><select id="state" name="state"><option value="auto">Find it automatically</option><option value="NSW">New South Wales</option><option value="VIC">Victoria</option><option value="QLD">Queensland</option><option value="SA">South Australia</option><option value="WA">Western Australia</option><option value="TAS">Tasmania</option><option value="ACT">ACT</option><option value="NT">Northern Territory</option><option value="OTH">Other Australian territories</option></select></div>
+      <div class="search-entry" id="state-entry"><label id="state-label" for="state">State or territory (optional)</label><select id="state" name="state"><option value="auto">Find it automatically</option><option value="NSW">New South Wales</option><option value="VIC">Victoria</option><option value="QLD">Queensland</option><option value="SA">South Australia</option><option value="WA">Western Australia</option><option value="TAS">Tasmania</option><option value="ACT">ACT</option><option value="NT">Northern Territory</option><option value="OTH">Other Australian territories</option></select></div>
       <button type="submit" id="search-button">Show area results</button>
-      <p class="search-note">Juvenile offender records appear automatically with area results when an official age-based series is available. They may describe a wider area than the searched suburb.</p>
+      <p class="search-note" id="search-note">Juvenile offender records appear automatically with area results when an official age-based series is available. They may describe a wider area than the searched suburb.</p>
       </form>
     </section>
     <div id="results" aria-live="polite"></div>
@@ -314,6 +316,8 @@
     const qldJuvenileApi = "https://www.data.qld.gov.au/api/3/action/datastore_search_sql";
     const qldJuvenileResourceId = "32d7bc11-55ed-4c52-86ff-e9d780cfe9ce";
     const populationApi = "https://services1.arcgis.com/vHnIGBHHqDR6y0CR/arcgis/rest/services/2021_ABS_General_Community_Profile/FeatureServer/5/query";
+    const absFeatureBase = "https://services1.arcgis.com/vHnIGBHHqDR6y0CR/arcgis/rest/services/2021_ABS_General_Community_Profile/FeatureServer";
+    const statePopulationApi = absFeatureBase + "/1/query";
     const states = { NSW: "New South Wales", VIC: "Victoria", QLD: "Queensland", SA: "South Australia", WA: "Western Australia", TAS: "Tasmania", ACT: "ACT", NT: "Northern Territory", OTH: "Other Australian territories" };
     const officialSources = {
       NSW: { name: "NSW Bureau of Crime Statistics and Research", url: "https://bocsar.nsw.gov.au/statistics-dashboards/open-datasets/criminal-offences-data.html" },
@@ -330,6 +334,11 @@
     const offenceNames = { 10: "Homicide", 20: "Other homicide", 90: "Assault", 150: "Robbery", 180: "Other offences against the person", 220: "Unlawful entry / break-ins", 280: "Arson", 290: "Other property damage", 300: "Motor vehicle theft / unlawful use", 310: "Other theft", 360: "Fraud", 400: "Handling stolen goods", 460: "Drug offences", 520: "Prostitution offences", 610: "Liquor offences", 620: "Gaming, racing and betting", 640: "Trespassing and vagrancy", 645: "Weapons Act offences", 650: "Good order offences", 710: "Stock-related offences", 740: "Traffic offences", 790: "Miscellaneous offences" };
     const form = document.getElementById("area-search-form");
     const input = document.getElementById("suburb");
+    const searchModeInput = document.getElementById("search-mode");
+    const placeEntry = document.getElementById("place-entry");
+    const placeLabel = document.getElementById("place-label");
+    const stateLabel = document.getElementById("state-label");
+    const searchNote = document.getElementById("search-note");
     const stateInput = document.getElementById("state");
     const resultHost = document.getElementById("results");
     const searchButton = document.getElementById("search-button");
@@ -398,6 +407,198 @@
     function stateCode(value) {
       const text = String(value || "").toLowerCase();
       return ({ "new south wales": "NSW", "victoria": "VIC", "queensland": "QLD", "south australia": "SA", "western australia": "WA", "tasmania": "TAS", "australian capital territory": "ACT", "northern territory": "NT", "other territories": "OTH" })[text] || "";
+    }
+    const absStateDigits = { NSW: "1", VIC: "2", QLD: "3", SA: "4", WA: "5", TAS: "6", NT: "7", ACT: "8", OTH: "9" };
+    function absStateFromCode(value) { const digit = String(value || "").slice(0, 1); return Object.keys(absStateDigits).find((state) => absStateDigits[state] === digit) || ""; }
+    function cityNameKey(value) { return normaliseLgaName(value).replace(/^greater/, ""); }
+    async function readArcgisPostJson(url, parameters, signal) {
+      const response = await fetch(url, { method: "POST", mode: "cors", cache: "no-store", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(parameters), signal });
+      if (!response.ok) throw new Error("ABS geography lookup returned HTTP " + response.status + ".");
+      return response.json();
+    }
+    async function findCityBoundary(area, selectedState, signal) {
+      const target = cityNameKey(area);
+      const safe = String(area || "").trim().replace(/\s+/g, " ").toUpperCase().replace(/'/g, "''");
+      const [cityPayload, lgaPayload] = await Promise.all([
+        readArcgisPostJson(absFeatureBase + "/2/query", { where: "upper(GCCSA_NAME_2021) LIKE '%" + safe + "%'", outFields: "GCCSA_NAME_2021,GCCSA_CODE_2021", returnGeometry: "true", outSR: "7844", resultRecordCount: "50", f: "json" }, signal),
+        readArcgisPostJson(absFeatureBase + "/3/query", { where: "upper(LGA_NAME_2021) LIKE '%" + safe + "%'", outFields: "LGA_NAME_2021,LGA_CODE_2021", returnGeometry: "true", outSR: "7844", resultRecordCount: "50", f: "json" }, signal)
+      ]);
+      const candidates = [];
+      for (const feature of cityPayload.features || []) {
+        const attributes = feature.attributes || {};
+        const name = String(field(attributes, "GCCSA_NAME_2021") || "");
+        const code = String(field(attributes, "GCCSA_CODE_2021") || "");
+        if (cityNameKey(name) === target || normalise(name) === normalise(area)) candidates.push({ name, code, state: absStateFromCode(code), kind: "city", geometry: feature.geometry });
+      }
+      for (const feature of lgaPayload.features || []) {
+        const attributes = feature.attributes || {};
+        const name = String(field(attributes, "LGA_NAME_2021") || "");
+        const code = String(field(attributes, "LGA_CODE_2021") || "");
+        if (cityNameKey(name) === target || normalise(name) === normalise(area)) candidates.push({ name, code, state: absStateFromCode(code), kind: "council", geometry: feature.geometry });
+      }
+      const allowed = candidates.filter((item) => item.state && (selectedState === "auto" || selectedState === item.state));
+      allowed.sort((a, b) => (a.kind === "city" ? 0 : 1) - (b.kind === "city" ? 0 : 1) || a.name.localeCompare(b.name));
+      return allowed[0] || null;
+    }
+    async function getLocalitiesInsideBoundary(boundary, signal) {
+      const rows = [];
+      let offset = 0;
+      const pageSize = 1000;
+      while (true) {
+        const payload = await readArcgisPostJson(absFeatureBase + "/5/query", { where: "1=1", outFields: "SAL_NAME_2021,SAL_CODE_2021,Tot_P_P", returnGeometry: "false", geometry: JSON.stringify(boundary.geometry), geometryType: "esriGeometryPolygon", inSR: "7844", spatialRel: "esriSpatialRelIntersects", resultOffset: String(offset), resultRecordCount: String(pageSize), f: "json" }, signal);
+        const features = payload.features || [];
+        rows.push(...features);
+        if (features.length < pageSize && !payload.exceededTransferLimit) break;
+        offset += features.length;
+        if (!features.length || offset > 10000) break;
+      }
+      return rows;
+    }
+    function localCrimeMatchKey(value, state) { return stateAreaName(String(value || "").replace(/\s*\([^)]*\)\s*$/, ""), state); }
+    function matchCrimeRowsToLocalities(bundle, state, localities) {
+      const rows = bundle.areas?.[state] || [];
+      const exact = new Map();
+      const byBase = new Map();
+      for (const row of rows) {
+        exact.set(stateAreaName(row.name, state), row);
+        const key = localCrimeMatchKey(row.name, state);
+        if (!byBase.has(key)) byBase.set(key, []);
+        byBase.get(key).push(row);
+      }
+      const matched = new Map();
+      for (const feature of localities) {
+        const attributes = feature.attributes || {};
+        const name = String(field(attributes, "SAL_NAME_2021") || "");
+        const row = exact.get(stateAreaName(name, state)) || (() => {
+          const candidates = byBase.get(localCrimeMatchKey(name, state)) || [];
+          return candidates.length === 1 ? candidates[0] : null;
+        })();
+        if (row) matched.set(row.key || stateAreaName(row.name, state), row);
+      }
+      return [...matched.values()];
+    }
+    async function getStatePopulation(state, signal) {
+      const code = absStateDigits[state];
+      if (!code) return null;
+      try {
+        const payload = await readJson(statePopulationApi, { where: "STE_CODE_2021 = '" + code + "'", outFields: "STE_NAME_2021,Tot_P_P", returnGeometry: "false", f: "json" }, signal);
+        const feature = (payload.features || []).find((item) => String(field(item.attributes, "STE_CODE_2021")) === code);
+        const population = Number(field(feature?.attributes, "Tot_P_P"));
+        return Number.isFinite(population) && population >= 0 ? population : null;
+      } catch { return null; }
+    }
+    function drawGroupedCrimeResults(placeName, state, population, crimeRows, source, scope, coverageNote, localityCount) {
+      const periods = (source.periods || []).slice(-5);
+      const annual = periods.map((period) => {
+        let total = 0;
+        const types = new Map();
+        for (const row of crimeRows) {
+          const match = (row.years || []).find((item) => String(item.key) === String(period.key));
+          total += Number(match?.total) || 0;
+          for (const type of match?.types || []) types.set(type.name, (types.get(type.name) || 0) + (Number(type.count) || 0));
+        }
+        return { ...period, total, types: [...types.entries()].map(([name, count]) => ({ name, count })) };
+      });
+      const fiveYearTotal = annual.reduce((sum, year) => sum + year.total, 0);
+      const fullPeriod = annual.filter((year) => !year.partial).at(-1);
+      const rate = scope === "state" || !population || !fullPeriod ? "Unavailable" : (fullPeriod.total / population * 1000).toFixed(1);
+      const max = Math.max(1, ...annual.map((year) => year.total));
+      const yearRows = annual.map((year) => '<div class="year-row"><div class="year-head"><strong>' + escapeHtml(year.label) + (year.partial ? " · partial" : "") + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (year.total / max * 100).toFixed(2) + '%"></i></div><span class="bar-value">' + year.total.toLocaleString("en-AU") + '</span></div></div>').join("");
+      const typeYears = new Map();
+      for (const year of annual) for (const type of year.types) {
+        if (!typeYears.has(type.name)) typeYears.set(type.name, new Map());
+        typeYears.get(type.name).set(String(year.key), type.count);
+      }
+      const typeRows = [...typeYears.entries()].map(([name, byYear]) => {
+        const count = annual.reduce((sum, year) => sum + (byYear.get(String(year.key)) || 0), 0);
+        const yearlyRows = annual.map((year) => '<div class="offence-year-row"><span>' + escapeHtml(year.label) + '</span><strong>' + (byYear.get(String(year.key)) || 0).toLocaleString("en-AU") + '</strong></div>').join("");
+        return { name, count, markup: '<details class="offence-detail"><summary class="offence-row"><strong>' + escapeHtml(name) + '</strong><span>' + count.toLocaleString("en-AU") + '</span></summary><div class="offence-years" aria-label="' + escapeHtml(name) + ' yearly counts">' + yearlyRows + '</div></details>' };
+      }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map((item) => item.markup).join("");
+      const stateName = states[state] || state;
+      const isCity = scope === "city";
+      const areaDescription = isCity ? "ABS 2021 " + localityCount.toLocaleString("en-AU") + " suburbs/localities intersecting this city or council boundary" : "all " + crimeRows.length.toLocaleString("en-AU") + " suburb/locality rows in the published source";
+      const note = isCity
+        ? coverageNote + " Crime counts remain published suburb/locality counts. A suburb crossing the city boundary is counted as a whole, so this is a sum of the included source areas rather than a police-issued city total."
+        : coverageNote + " The source is published by suburb/locality, so this is their combined total, not a separate police-issued statewide total.";
+      return '<article class="results-card" aria-label="Five-year crime results for ' + escapeHtml(placeName) + '"><p class="result-kicker">' + (isCity ? "City crime snapshot · " : "State crime snapshot · ") + escapeHtml(stateName) + '</p><h2>' + escapeHtml(placeName) + '</h2><p class="period">' + escapeHtml(source.name) + ' · ' + escapeHtml(source.period || "five most recent published periods") + '</p>' +
+        '<div class="summary"><div class="metric"><span>2021 Census population</span><strong>' + (population == null ? "Unavailable" : population.toLocaleString("en-AU")) + '</strong><small>' + (isCity ? "ABS population in intersecting suburbs/localities" : "Australian Bureau of Statistics") + '</small></div><div class="metric"><span>Five-period total</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + '</strong><small>' + escapeHtml(source.measure) + '</small></div><div class="metric"><span>' + escapeHtml(fullPeriod?.label || "Latest full period") + ' rate</span><strong>' + rate + '</strong><small>per 1,000 2021 Census residents</small></div></div>' +
+        '<h3 class="section-title">Recorded offences by year</h3><div class="year-list">' + yearRows + '</div><h3 class="section-title">Offence groups · five years</h3><p class="note">Tap a category to see its count for each year, including zeroes.</p><div class="offence-list">' + (typeRows || '<p class="note">No category rows were returned for this area.</p>') + '</div>' +
+        '<div class="division-note"><strong>What these figures cover</strong><br>' + escapeHtml(areaDescription) + '.</div>' +
+        '<p class="note">' + escapeHtml(note) + ' Official source: <a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">' + escapeHtml(source.name) + '</a>. Source attribution: ' + escapeHtml(source.attribution) + '. Licence: ' + escapeHtml(source.license) + '.</p></article>';
+    }
+    function showScopeUnavailable(scope, placeName, state, reason) {
+      const source = officialSources[state] || officialSources.OTH;
+      const title = scope === "city" ? "City or council crime totals are not in the current app data for this state" : "A state-wide five-year feed is not in the current app data for this state";
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">' + (scope === "city" ? "City / council search · " : "State search · ") + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(placeName) + '</h2><div class="error-box"><strong>' + title + '</strong><p>' + escapeHtml(reason) + '</p><p>The app has not guessed a total by adding unrelated areas or shown a suburb figure as a city/state figure.</p><p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">Open ' + escapeHtml(source.name) + ' official crime information</a></p></div></section>';
+    }
+    function syncSearchMode() {
+      const mode = searchModeInput.value;
+      const stateMode = mode === "state";
+      const cityMode = mode === "city";
+      placeEntry.hidden = stateMode;
+      input.disabled = stateMode;
+      input.required = !stateMode;
+      stateInput.required = stateMode;
+      placeLabel.textContent = cityMode ? "Which city or council area are you looking at?" : "Which suburb or locality are you looking at?";
+      input.placeholder = cityMode ? "For example, Melbourne or Gold Coast" : "For example, Currumbin Valley";
+      stateLabel.textContent = stateMode ? "Choose a state or territory" : "State or territory (optional)";
+      searchNote.textContent = mode === "suburb"
+        ? "Juvenile offender records appear automatically with area results when an official age-based series is available. They may describe a wider area than the searched suburb."
+        : mode === "city"
+          ? "Capital cities use ABS Greater Capital City boundaries. Other cities use an ABS council-area boundary. Results explain which suburb records were included."
+          : "State results combine the published suburb/locality rows available in the app. The result explains their coverage and source.";
+      searchButton.textContent = stateMode ? "Show state results" : cityMode ? "Show city results" : "Show area results";
+    }
+    async function searchWideArea(scope, area, selectedState) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 90000);
+      try {
+        const bundle = await getCrimeBundle();
+        if (scope === "state") {
+          const rows = bundle.areas?.[selectedState] || [];
+          const source = bundle.sources?.[selectedState];
+          if (!rows.length || !source) {
+            showScopeUnavailable("state", states[selectedState] || selectedState, selectedState, "The current app snapshot contains suburb-level crime data for New South Wales, Victoria and South Australia. This state needs its own state-wide feed before the app can display a chart.");
+            return;
+          }
+          const population = await getStatePopulation(selectedState, controller.signal);
+          resultHost.innerHTML = drawGroupedCrimeResults(states[selectedState], selectedState, population, rows, source, "state", "This chart combines the published suburb/locality rows in the app’s current " + source.name + " data file.", rows.length);
+          appendJuvenileDataView(states[selectedState], selectedState, "state");
+          return;
+        }
+        const boundary = await findCityBoundary(area, selectedState, controller.signal);
+        if (!boundary) {
+          showScopeUnavailable("city", area, selectedState === "auto" ? "OTH" : selectedState, "No matching ABS city or council boundary was found in the selected state. Try the city name without words such as “City” or “Council”, or choose another state.");
+          return;
+        }
+        const source = bundle.sources?.[boundary.state];
+        const availableRows = bundle.areas?.[boundary.state] || [];
+        if (!source || !availableRows.length) {
+          showScopeUnavailable("city", boundary.name, boundary.state, "The city boundary matched, but the app does not yet have a current suburb-level crime feed for " + states[boundary.state] + " to build its five-year city chart.");
+          return;
+        }
+        const localities = await getLocalitiesInsideBoundary(boundary, controller.signal);
+        const crimeRows = matchCrimeRowsToLocalities(bundle, boundary.state, localities);
+        if (!crimeRows.length) {
+          showScopeUnavailable("city", boundary.name, boundary.state, "The ABS city boundary matched, but no published crime rows matched its suburb/locality areas.");
+          return;
+        }
+        const population = localities.reduce((sum, feature) => sum + (Number(field(feature.attributes, "Tot_P_P")) || 0), 0);
+        const missing = localities.length - crimeRows.length;
+        const coverageNote = missing > 0
+          ? "Matched " + crimeRows.length.toLocaleString("en-AU") + " of " + localities.length.toLocaleString("en-AU") + " intersecting suburb/locality records; unmatched areas were left out, not treated as zero."
+          : "Matched all " + crimeRows.length.toLocaleString("en-AU") + " intersecting suburb/locality records.";
+        const displayName = boundary.kind === "city" ? boundary.name : boundary.name + " council area";
+        resultHost.innerHTML = drawGroupedCrimeResults(displayName, boundary.state, population, crimeRows, source, "city", coverageNote, localities.length);
+        appendJuvenileDataView(displayName, boundary.state, "city");
+      } catch (error) {
+        const state = selectedState === "auto" ? "OTH" : selectedState;
+        showScopeUnavailable(scope, scope === "state" ? (states[selectedState] || selectedState) : area, state, error?.name === "AbortError" ? "The public geography or crime data lookup timed out. Try again." : error?.message || "The official area data did not respond.");
+      } finally {
+        clearTimeout(timer);
+        searchButton.disabled = false;
+        syncSearchMode();
+      }
     }
     async function getPopulation(sal, signal, area = "", state = "") {
       const prefixes = { NSW: "1", VIC: "2", QLD: "3", SA: "4", WA: "5", TAS: "6", NT: "7", ACT: "8" };
@@ -737,14 +938,15 @@
         }
       });
     }
-    function appendJuvenileDataView(area, state) {
+    function appendJuvenileDataView(area, state, scope = "suburb") {
       const areaMarkup = resultHost.innerHTML;
       const juvenileMarkup = drawJuvenileCityPanel(area, state);
+      const allLabel = scope === "city" ? "All crimes in this city" : scope === "state" ? "All crimes in this state" : "All crimes in this suburb";
       resultHost.innerHTML =
         '<div class="result-tabs-wrap">' +
           '<p class="result-tabs-intro">Choose one set of figures to view</p>' +
           '<div class="result-tabs" role="tablist" aria-label="Crime information">' +
-            '<button class="result-tab" id="area-crime-tab" type="button" role="tab" aria-selected="true" aria-controls="area-crime-view" data-view="area">All crimes in this suburb</button>' +
+            '<button class="result-tab" id="area-crime-tab" type="button" role="tab" aria-selected="true" aria-controls="area-crime-view" data-view="area">' + allLabel + '</button>' +
             '<button class="result-tab" id="juvenile-crime-tab" type="button" role="tab" aria-selected="false" aria-controls="juvenile-crime-view" data-view="juvenile">Juvenile offenders by city</button>' +
           '</div>' +
         '</div>' +
@@ -850,17 +1052,38 @@
       } finally {
         clearTimeout(timer);
         searchButton.disabled = false;
-        searchButton.textContent = "Show area results";
+        syncSearchMode();
       }
     }
+    searchModeInput.addEventListener("change", syncSearchMode);
+    syncSearchMode();
     form.addEventListener("submit", (event) => {
       event.preventDefault();
+      const mode = searchModeInput.value;
       const area = input.value.trim().replace(/\s+/g, " ");
-      if (!area) return;
       const chosenState = stateInput.value;
+      if (mode === "state") {
+        if (chosenState === "auto") {
+          resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">State search</p><div class="error-box"><strong>Choose a state or territory first</strong><p>Select the state whose published figures you want to see.</p></div></section>';
+          return;
+        }
+        searchButton.disabled = true;
+        resultHost.innerHTML = '<section class="results-card" aria-label="Loading state crime results"><p class="result-kicker">State crime search</p><h2>' + escapeHtml(states[chosenState] || chosenState) + '</h2><p class="period">Loading published state area figures…</p></section>';
+        resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
+        searchWideArea("state", "", chosenState);
+        return;
+      }
+      if (!area) return;
+      if (mode === "city") {
+        searchButton.disabled = true;
+        resultHost.innerHTML = '<section class="results-card" aria-label="Loading city crime results"><p class="result-kicker">City crime search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding its ABS city boundary and published crime figures…</p></section>';
+        resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
+        searchWideArea("city", area, chosenState);
+        return;
+      }
       searchButton.disabled = true;
       searchButton.textContent = "Finding official figures…";
-      resultHost.innerHTML = '<section class="results-card" aria-label="Loading crime results"><p class="result-kicker">Australia area search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding the exact suburb, 2021 population and official crime records…</p></section>';
+      resultHost.innerHTML = '<section class="results-card" aria-label="Loading crime results"><p class="result-kicker">Australia suburb search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding the exact suburb, 2021 population and official crime records…</p></section>';
       resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
       searchArea(area, chosenState);
     });
