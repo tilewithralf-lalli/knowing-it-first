@@ -124,6 +124,10 @@
     .bar i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: #527da5; }
     .bar-value { min-width: 4rem; color: #17324d; font-variant-numeric: tabular-nums; font-weight: 780; text-align: right; }
     .division-note { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid #d3e0e9; border-radius: .8rem; background: #f0f5f9; color: #40576d; line-height: 1.5; }
+    .street-search-context { margin: 0 0 .75rem; padding: .75rem .9rem; border: 1px solid #d3e0e9; border-radius: .8rem; background: #f0f5f9; color: #40576d; font-size: .9rem; line-height: 1.45; }
+    .street-search-context strong, .street-search-context span, .street-search-context small { display: block; }
+    .street-search-context span, .street-search-context small { margin-top: .25rem; }
+    .street-search-context small { color: #607487; font-size: .76rem; }
     .offence-list { display: grid; gap: .45rem; }
     .offence-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .55rem .7rem; border-radius: .55rem; background: #f5f7f9; }
     .offence-row strong { font-weight: 610; }
@@ -256,19 +260,19 @@
     <section class="intro" aria-labelledby="page-title">
       <div class="hero-topline"><p class="eyebrow">Before you move, visit or settle in</p><span class="hero-stamp"><i aria-hidden="true"></i>Australian suburb search</span></div>
       <h1 id="page-title">Know a place before you call it home.</h1>
-      <p class="intro-copy">Check recorded crime in your area. Search an Australian suburb, city or state to see public police-recorded offences, population and five-year trends together.</p>
+      <p class="intro-copy">Check recorded crime in your area. Search an Australian street, suburb, city or state to see public police-recorded offences, population and five-year trends together.</p>
       <div class="hero-points" aria-label="Results and sources include"><span>People who live there</span><span>Crime recorded by police</span><span>Five-year view</span><span>Juvenile data sources · ages 10–17</span></div>
       <div class="hero-art" aria-hidden="true"><span class="art-route"></span><span class="art-pin"><i></i></span><span class="art-card"><span>AREA SNAPSHOT</span><strong>One clear view</strong></span></div>
     </section>
     <section class="search-section" id="area-search" aria-labelledby="search-title">
-      <div class="search-heading"><div><p class="eyebrow">Start here</p><h2 id="search-title">Search an Australian place</h2><p>Choose a suburb, city or state. Results say exactly what area the figures cover.</p></div></div>
+      <div class="search-heading"><div><p class="eyebrow">Start here</p><h2 id="search-title">Search an Australian place</h2><p>Enter a street or address, suburb, city or state. Street searches show the matched suburb’s published figures.</p></div></div>
       <form class="search-card" id="area-search-form">
       <div class="search-entry search-mode"><label for="search-mode">Search by</label><select id="search-mode" name="search-mode"><option value="auto" selected>Any place · automatic</option><option value="suburb">Suburb or locality</option><option value="city">City or council area</option><option value="state">State or territory</option></select></div>
       <div class="search-entry" id="place-entry"><label id="place-label" for="suburb">Which suburb or locality are you looking at?</label>
-      <input id="suburb" name="suburb" type="search" placeholder="For example, Currumbin Valley" autocomplete="off" required></div>
+      <input id="suburb" name="suburb" type="search" placeholder="For example, 12 Smith Street, Brisbane" autocomplete="off" required></div>
       <div class="search-entry" id="state-entry"><label id="state-label" for="state">State or territory (optional)</label><select id="state" name="state"><option value="auto">Find it automatically</option><option value="NSW">New South Wales</option><option value="VIC">Victoria</option><option value="QLD">Queensland</option><option value="SA">South Australia</option><option value="WA">Western Australia</option><option value="TAS">Tasmania</option><option value="ACT">ACT</option><option value="NT">Northern Territory</option><option value="OTH">Other Australian territories</option></select></div>
       <button type="submit" id="search-button">Show area results</button>
-      <p class="search-note" id="search-note">Enter a suburb, city or state in the same search box. City and state names are recognised automatically; the result keeps its published yearly chart.</p>
+      <p class="search-note" id="search-note">Search an Australian street, suburb, city or state. Street searches are matched to a suburb or locality; the crime figures remain area totals.</p>
       </form>
     </section>
     <div id="results" aria-live="polite"></div>
@@ -540,15 +544,15 @@
       input.disabled = stateMode;
       input.required = !stateMode;
       stateInput.required = stateMode;
-      placeLabel.textContent = cityMode ? "Which city or council area are you looking at?" : autoMode ? "Which Australian place are you looking at?" : "Which suburb or locality are you looking at?";
-      input.placeholder = cityMode ? "For example, Melbourne or Gold Coast" : autoMode ? "For example, Melbourne, Currumbin Valley or Victoria" : "For example, Currumbin Valley";
+      placeLabel.textContent = cityMode ? "Which city or council area are you looking at?" : autoMode ? "Which Australian place or street are you looking at?" : "Which suburb, locality or street are you looking at?";
+      input.placeholder = cityMode ? "For example, Melbourne or Gold Coast" : autoMode ? "For example, 12 Smith St, Brisbane or Melbourne" : "For example, 12 Smith Street, Brisbane";
       stateLabel.textContent = stateMode ? "Choose a state or territory" : "State or territory (optional)";
       searchNote.textContent = autoMode
-        ? "Type a suburb, city or state in this box. The app recognises city and state names and keeps the same yearly chart and category details."
+        ? "Search a street/address, suburb, city or state. Street searches show the matched suburb/locality figures, not street-level counts."
         : mode === "suburb"
-          ? "Juvenile offender records appear automatically with area results when an official age-based series is available. They may describe a wider area than the searched suburb."
+          ? "Enter a suburb or street address. Street searches are matched to a suburb/locality; the yearly chart and category details stay the same."
           : cityMode
-            ? "Capital cities use ABS Greater Capital City boundaries. Other cities use an ABS council-area boundary. Results explain which suburb records were included."
+            ? "City results use ABS city or council boundaries. If you enter a street, the app shows figures for its matched suburb/locality."
             : "State results combine the published suburb/locality rows available in the app. The result explains their coverage and source.";
       searchButton.textContent = stateMode ? "Show state results" : cityMode ? "Show city results" : autoMode ? "Search Australia-wide" : "Show area results";
     }
@@ -565,6 +569,85 @@
         nt: "NT", northernterritory: "NT"
       };
       return names[key] || null;
+    }
+    function isStreetSearchQuery(value) {
+      const text = String(value || "").trim();
+      const hasStreetNumber = /^(?:(?:unit|apt|apartment|flat)\s+[\w/-]+[, ]+)?\d+[a-z]?(?:\/\d+)?\s+\S+/i.test(text);
+      const hasFullStreetName = /\b(?:street|road|avenue|drive|court|lane|way|highway|parade|crescent|close|place|terrace|boulevard|circuit|grove|esplanade|walk|bypass)\b/i.test(text);
+      const hasStreetAbbreviation = /\b(?:rd|ave|dr|ct|ln|hwy|pde|cres|cl|pl|tce|blvd|cct|gr|esp)\b\.?$/i.test(text)
+        || (/\b(?:st)\b\.?$/i.test(text) && !/^\s*st\s/i.test(text));
+      return hasStreetNumber || hasFullStreetName || hasStreetAbbreviation;
+    }
+    function streetAreaFromProperties(properties) {
+      return [properties?.district, properties?.locality, properties?.suburb, properties?.city, properties?.town, properties?.village, properties?.county]
+        .map((value) => String(value || "").trim())
+        .find(Boolean) || "";
+    }
+    function renderStreetChoices(query, candidates) {
+      const buttons = candidates.map((item, index) => '<button class="choice-button" type="button" data-street-index="' + index + '">' + escapeHtml(item.label) + '</button>').join("");
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Street search</p><h2>' + escapeHtml(query) + '</h2><div class="error-box"><strong>Choose the matching suburb or locality</strong><p>The street name matched more than one area. Pick the right result to see that area’s existing yearly crime figures.</p><div class="offence-list">' + buttons + '</div></div></section>';
+      resultHost.querySelectorAll("[data-street-index]").forEach((button) => button.addEventListener("click", () => {
+        const candidate = candidates[Number(button.dataset.streetIndex)];
+        searchButton.disabled = true;
+        resultHost.innerHTML = '<section class="results-card" aria-label="Loading matched suburb crime results"><p class="result-kicker">Street search</p><h2>' + escapeHtml(candidate.area) + '</h2><p class="period">Loading the existing published suburb figures…</p></section>';
+        showStreetCandidate(query, candidate);
+      }));
+    }
+    function addStreetSearchContext(query, candidate) {
+      const card = resultHost.querySelector(".results-card");
+      if (!card) return;
+      const context = document.createElement("div");
+      context.className = "street-search-context";
+      context.innerHTML = '<strong>Street matched to ' + escapeHtml(candidate.area) + ' · ' + escapeHtml(states[candidate.state] || candidate.state) + '</strong><span>Figures below cover this suburb/locality. The public source does not provide crime counts for this street alone.</span><small>Location match via <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> using <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap data</a>.</small>';
+      card.prepend(context);
+    }
+    async function showStreetCandidate(query, candidate) {
+      await searchArea(candidate.area, candidate.state);
+      addStreetSearchContext(query, candidate);
+    }
+    async function searchStreetAddress(query, selectedState) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const parameters = new URLSearchParams({ q: query, countrycode: "AU", limit: "8", lang: "en" });
+        const response = await fetch("https://photon.komoot.io/api/?" + parameters.toString(), { method: "GET", mode: "cors", cache: "no-store", headers: { Accept: "application/geo+json, application/json" }, signal: controller.signal });
+        if (!response.ok) throw new Error("Street lookup service returned HTTP " + response.status + ".");
+        const payload = await response.json();
+        const unique = new Map();
+        for (const feature of payload.features || []) {
+          const properties = feature.properties || {};
+          if (String(properties.countrycode || "").toUpperCase() !== "AU") continue;
+          const state = stateCodeFromSearch(properties.state);
+          if (!state || (selectedState !== "auto" && selectedState !== state)) continue;
+          const area = streetAreaFromProperties(properties);
+          if (!area) continue;
+          const key = state + "|" + normalise(area);
+          if (unique.has(key)) continue;
+          const street = [properties.housenumber, properties.street || properties.name].filter(Boolean).join(" ");
+          unique.set(key, {
+            area,
+            state,
+            label: [street || query, area, states[state]].filter(Boolean).join(" · ")
+          });
+        }
+        const candidates = [...unique.values()].slice(0, 6);
+        if (!candidates.length) {
+          resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Street search</p><h2>' + escapeHtml(query) + '</h2><div class="error-box"><strong>We couldn’t match that street to an Australian suburb</strong><p>Try adding the suburb, city or postcode to the street address. You can also search the suburb directly.</p></div></section>';
+          return;
+        }
+        if (candidates.length > 1) {
+          renderStreetChoices(query, candidates);
+          return;
+        }
+        await showStreetCandidate(query, candidates[0]);
+      } catch (error) {
+        const message = error?.name === "AbortError" ? "The street lookup took too long." : "The street lookup service could not return a match.";
+        resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Street search</p><h2>' + escapeHtml(query) + '</h2><div class="error-box"><strong>Street search is unavailable right now</strong><p>' + message + ' Try the suburb name instead.</p></div></section>';
+      } finally {
+        clearTimeout(timer);
+        searchButton.disabled = false;
+        syncSearchMode();
+      }
     }
     async function searchAnyPlace(area, selectedState) {
       const typedState = stateCodeFromSearch(area);
@@ -1282,6 +1365,14 @@
         return;
       }
       if (!area) return;
+      if (isStreetSearchQuery(area)) {
+        searchButton.disabled = true;
+        searchButton.textContent = "Finding the matched suburb…";
+        resultHost.innerHTML = '<section class="results-card" aria-label="Finding the suburb for this street"><p class="result-kicker">Street search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Matching this street to an Australian suburb, then loading its published yearly crime figures…</p></section>';
+        resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
+        searchStreetAddress(area, chosenState);
+        return;
+      }
       if (mode === "city") {
         searchButton.disabled = true;
         resultHost.innerHTML = '<section class="results-card" aria-label="Loading city crime results"><p class="result-kicker">City crime search</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding its ABS city boundary and published crime figures…</p></section>';
