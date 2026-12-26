@@ -807,6 +807,7 @@
       { field: "Other Offences", label: "Other offences" }
     ];
     let qldJuvenileLgaNamesCache = null;
+    let vicOffenderDataPromise = null;
 
     function normaliseLgaName(value) {
       return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -858,6 +859,102 @@
       const records = payload.result?.records || [];
       if (!records.length) throw new Error("The QPS file has no juvenile records for this council.");
       return records;
+    }
+    async function getVicOffenderData() {
+      if (!vicOffenderDataPromise) {
+        const url = new URL("./data/vic-offender-lga.json", document.baseURI).href;
+        vicOffenderDataPromise = fetch(url, { cache: "no-cache", headers: { Accept: "application/json" } }).then((response) => {
+          if (!response.ok) throw new Error("Victoria’s official offender data file could not be loaded.");
+          return response.json();
+        });
+      }
+      return vicOffenderDataPromise;
+    }
+    function matchVicOffenderLga(data, name) {
+      const key = cityNameKey(name);
+      return data.areas.find((item) => cityNameKey(item.name) === key) || null;
+    }
+    async function getVicLgasIntersectingGeometry(geometry, data, signal) {
+      const payload = await readArcgisPostJson(absFeatureBase + "/3/query", {
+        where: "1=1",
+        outFields: "LGA_NAME_2021,LGA_CODE_2021",
+        returnGeometry: "false",
+        geometry: JSON.stringify(geometry),
+        geometryType: "esriGeometryPolygon",
+        inSR: "7844",
+        spatialRel: "esriSpatialRelIntersects",
+        resultRecordCount: "100",
+        f: "json"
+      }, signal);
+      const names = [...new Set((payload.features || []).map((feature) => String(field(feature.attributes, "LGA_NAME_2021") || "").trim()).filter(Boolean))];
+      const areas = names.map((name) => matchVicOffenderLga(data, name)).filter(Boolean);
+      if (!areas.length) throw new Error("The ABS boundary did not match Victoria’s published local government areas.");
+      return areas;
+    }
+    async function getVicLgasForSuburb(suburb, data, signal) {
+      const matches = (await findAbsAreas(suburb, "VIC", signal)).filter((item) => normalise(item.name) === normalise(suburb));
+      if (matches.length !== 1) throw new Error(matches.length ? "This suburb name matches more than one Victorian place." : "This suburb was not found in Victoria’s official place list.");
+      const salCode = matches[0].sal;
+      const payload = await readJson(geoApi, {
+        where: "SAL_CODE_2021 = '" + String(salCode).replace(/'/g, "''") + "'",
+        outFields: "SAL_CODE_2021,SAL_NAME_2021",
+        returnGeometry: "true",
+        outSR: "7844",
+        f: "json"
+      }, signal);
+      const geometry = payload.features?.[0]?.geometry;
+      if (!geometry) throw new Error("The ABS suburb boundary could not be loaded.");
+      return getVicLgasIntersectingGeometry(geometry, data, signal);
+    }
+    async function getVicOffenderSelection(place, scope, data, signal) {
+      if (scope === "state") return { areas: data.areas, coverage: "This is the sum of Victoria’s published local government area rows." };
+      if (scope === "suburb") {
+        const areas = await getVicLgasForSuburb(place, data, signal);
+        return { areas, coverage: "The suburb was matched to its local government area. The figures cover the whole council area." };
+      }
+      const boundary = await findCityBoundary(place, "VIC", signal);
+      if (boundary?.kind === "city") {
+        const areas = await getVicLgasIntersectingGeometry(boundary.geometry, data, signal);
+        return { areas, coverage: "This combines whole local government areas intersecting the ABS city boundary. Each count covers the whole council area, including parts outside that boundary." };
+      }
+      if (boundary?.kind === "council") {
+        const match = matchVicOffenderLga(data, boundary.name);
+        if (match) return { areas: [match], coverage: "These figures cover the whole local government area." };
+      }
+      const direct = matchVicOffenderLga(data, place);
+      if (direct) return { areas: [direct], coverage: "These figures cover the whole local government area." };
+      const suburbAreas = await getVicLgasForSuburb(place, data, signal);
+      return { areas: suburbAreas, coverage: "The place was matched to its local government area. The figures cover the whole council area." };
+    }
+    function drawVicOffenderResults(placeName, selectedAreas, data, coverage) {
+      const annual = data.periods.map((period) => {
+        let total = 0;
+        let missing = 0;
+        for (const area of selectedAreas) {
+          const row = (area.years || []).find((item) => String(item.key) === String(period.key));
+          if (!row || row.total == null) missing += 1;
+          else total += Number(row.total) || 0;
+        }
+        return { ...period, total, missing };
+      });
+      const fiveYearTotal = annual.reduce((sum, item) => sum + item.total, 0);
+      const hasMissingRows = annual.some((item) => item.missing > 0);
+      const max = Math.max(1, ...annual.map((item) => item.total));
+      const yearRows = annual.map((item) => {
+        const label = item.label + (item.missing ? " · some LGA rows not published" : "");
+        const count = item.total.toLocaleString("en-AU") + (item.missing ? "†" : "");
+        return '<div class="year-row"><div class="year-head"><strong>' + escapeHtml(label) + '</strong></div><div class="bar-line"><div class="bar" aria-hidden="true"><i style="width:' + (item.total / max * 100).toFixed(2) + '%"></i></div><span class="bar-value" aria-label="' + escapeHtml(count + " alleged offender incidents") + '">' + count + '</span></div></div>';
+      }).join("");
+      const areaNames = selectedAreas.map((item) => item.name).sort((a, b) => a.localeCompare(b));
+      const areaDescription = areaNames.length === 1 ? areaNames[0] + " local government area" : areaNames.length + " local government areas";
+      return '<article class="results-card" aria-label="Victorian alleged offender incidents for ' + escapeHtml(placeName) + '">' +
+        '<p class="result-kicker">Alleged offender incidents · Victoria · ages ' + escapeHtml(data.source.ageGroup) + '</p><h2>' + escapeHtml(placeName) + '</h2>' +
+        '<p class="period">Crime Statistics Agency Victoria · five years ending June 2022–2026</p>' +
+        '<div class="summary"><div class="metric"><span>Published five-year total</span><strong>' + fiveYearTotal.toLocaleString("en-AU") + (hasMissingRows ? "†" : "") + '</strong><small>Alleged offender incidents</small></div><div class="metric"><span>Local areas included</span><strong>' + selectedAreas.length.toLocaleString("en-AU") + '</strong><small>' + escapeHtml(areaDescription) + '</small></div></div>' +
+        '<h3 class="section-title">Alleged offender incidents by year</h3><div class="year-list">' + yearRows + '</div>' +
+        '<div class="division-note"><strong>Area covered</strong><br>' + escapeHtml(coverage) + '</div>' +
+        '<p class="note">This official Victorian file reports alleged offender incidents for ages ' + escapeHtml(data.source.ageGroup) + ' by local government area. It does not count unique young people or every crime reported to police. A missing LGA/year row is marked † and excluded from the displayed sum; it is not treated as zero. Victoria’s published age band differs from Queensland’s ages 10–17, so the figures are not directly comparable.</p>' +
+        '<p class="note">Source: <a href="' + escapeHtml(data.source.url) + '" target="_blank" rel="noopener">Crime Statistics Agency Victoria, alleged offender incidents by LGA</a>. Latest source period: year ending June 2026.</p></article>';
     }
     function drawJuvenileLoading(area) {
       return '<article class="results-card" aria-label="Loading juvenile offender records for ' + escapeHtml(area) + '"><p class="result-kicker">Juvenile offender records · Queensland · ages 10–17</p><h2>' + escapeHtml(area) + '</h2><p class="period">Finding the suburb’s council and loading its published QPS figures…</p></article>';
@@ -919,7 +1016,18 @@
         '<p class="note">Source: <a href="https://www.police.qld.gov.au/maps-and-statistics" target="_blank" rel="noopener">Queensland Police Service reported offender data</a> and <a href="https://www.data.qld.gov.au/dataset/lga_reported_offender_numbers" target="_blank" rel="noopener">Queensland Open Data LGA offender file</a>. The public QPS LGA copy used here ends in ' + escapeHtml(latestMonthLabel + ' ' + latest.year) + '.</p>' +
         '</article>';
     }
-    function drawJuvenileCityPanel(area, state) {
+    function drawJuvenileCityPanel(area, state, scope = "suburb") {
+      if (state === "VIC") {
+        return '<article class="results-card" aria-label="Victorian offender figures by city or council area">' +
+          '<p class="result-kicker">Victorian alleged offender incidents · ages 12–17</p><h2>Offenders by city or council area</h2>' +
+          '<p class="period">Enter a Victorian city or council area. For a suburb search, the app matches the suburb to its council area.</p>' +
+          '<div class="juvenile-city-form"><div><label for="juvenile-city-input">City, council area or suburb</label>' +
+          '<input id="juvenile-city-input" type="text" list="juvenile-city-options" autocomplete="off" placeholder="For example, Melbourne, Yarra Ranges or Monbulk">' +
+          '<datalist id="juvenile-city-options"></datalist></div>' +
+          '<button id="juvenile-city-button" type="button">Show offender figures</button></div>' +
+          '<p id="juvenile-city-status" class="note" role="status">Loading the official Victoria year-by-year offender figures…</p>' +
+          '<div id="juvenile-city-output"></div></article>';
+      }
       if (state !== "QLD") return drawJuvenileUnavailable(area, state);
       return '<article class="results-card" aria-label="Juvenile offender records by Queensland city or council area">' +
         '<p class="result-kicker">Juvenile offender records · Queensland · ages 10–17</p><h2>Choose a city or council area</h2>' +
@@ -931,7 +1039,66 @@
         '<p id="juvenile-city-status" class="note" role="status">The public QPS council file currently ends in July 2022. The chart will show the latest years available in that file.</p>' +
         '</article><div id="juvenile-city-output"></div>';
     }
-    function attachJuvenileCitySearch(area, state) {
+    function attachVicOffenderSearch(area, scope) {
+      const panel = resultHost.querySelector("#juvenile-crime-view");
+      const input = panel?.querySelector("#juvenile-city-input");
+      const list = panel?.querySelector("#juvenile-city-options");
+      const button = panel?.querySelector("#juvenile-city-button");
+      const status = panel?.querySelector("#juvenile-city-status");
+      const output = panel?.querySelector("#juvenile-city-output");
+      if (!input || !list || !button || !status || !output) return;
+      const runFigures = async (place, placeScope) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45000);
+        button.disabled = true;
+        button.textContent = "Loading figures…";
+        status.textContent = "Finding the matching Victorian local government area…";
+        output.innerHTML = "";
+        try {
+          const data = await getVicOffenderData();
+          const selection = await getVicOffenderSelection(place, placeScope, data, controller.signal);
+          if (!panel.isConnected) return;
+          const displayName = placeScope === "state" ? "Victoria" : selection.areas.length === 1 ? selection.areas[0].name : place;
+          output.innerHTML = drawVicOffenderResults(displayName, selection.areas, data, selection.coverage);
+          status.textContent = "Showing official ages 12–17 figures for " + selection.areas.length.toLocaleString("en-AU") + " local government area" + (selection.areas.length === 1 ? "" : "s") + ".";
+          if (placeScope === "suburb" && selection.areas.length === 1) input.value = selection.areas[0].name;
+        } catch (error) {
+          if (panel.isConnected) status.textContent = error?.name === "AbortError" ? "The Victorian place lookup timed out. Try again." : error?.message || "The official Victorian offender figures could not be loaded.";
+        } finally {
+          clearTimeout(timer);
+          if (panel.isConnected) {
+            button.disabled = false;
+            button.textContent = "Show offender figures";
+          }
+        }
+      };
+      getVicOffenderData().then((data) => {
+        list.innerHTML = data.areas.slice().sort((a, b) => a.name.localeCompare(b.name)).map((item) => '<option value="' + escapeHtml(item.name) + '"></option>').join("");
+        if (scope === "state") {
+          input.value = "";
+          runFigures("Victoria", "state");
+        } else {
+          input.value = area;
+          runFigures(area, scope);
+        }
+      }).catch((error) => { status.textContent = error?.message || "The official Victorian offender figures could not be loaded."; });
+      button.addEventListener("click", () => {
+        const place = input.value.trim();
+        if (!place) { status.textContent = "Enter a city, council area or suburb."; input.focus(); return; }
+        runFigures(place, "city");
+      });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          button.click();
+        }
+      });
+    }
+    function attachJuvenileCitySearch(area, state, scope = "suburb") {
+      if (state === "VIC") {
+        attachVicOffenderSearch(area, scope);
+        return;
+      }
       if (state !== "QLD") return;
       const panel = resultHost.querySelector("#juvenile-crime-view");
       const input = panel?.querySelector("#juvenile-city-input");
@@ -981,7 +1148,7 @@
     }
     function appendJuvenileDataView(area, state, scope = "suburb") {
       const areaMarkup = resultHost.innerHTML;
-      const juvenileMarkup = drawJuvenileCityPanel(area, state);
+      const juvenileMarkup = drawJuvenileCityPanel(area, state, scope);
       const allLabel = scope === "city" ? "All crimes in this city" : scope === "state" ? "All crimes in this state" : "All crimes in this suburb";
       resultHost.innerHTML =
         '<div class="result-tabs-wrap">' +
@@ -1002,7 +1169,7 @@
         areaView.hidden = !showArea;
         juvenileView.hidden = showArea;
       }));
-      attachJuvenileCitySearch(area, state);
+      attachJuvenileCitySearch(area, state, scope);
     }
     function showUnavailable(area, state, population, reason) {
       const source = officialSources[state];
