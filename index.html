@@ -6,14 +6,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17324d">
-  <meta name="description" content="Looking for crimes in your area or crime statistics by suburb? Knowing It First brings public police-recorded crime, population and five-year trends together for Australian suburbs, cities and states.">
-  <title>Knowing It First | Crime in Your Area &amp; Australian Suburb Stats</title>
+  <meta name="description" content="Search crimes in your area and Australian crime statistics by suburb, city or state. Knowing It First brings together public police-recorded offences, population and five-year trends where official data is available.">
+  <title>Australian Crime Statistics by Suburb | Knowing It First</title>
   <link rel="canonical" href="https://tilewithralf-lalli.github.io/knowing-it-first/">
   <meta name="application-name" content="Knowing It First">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Knowing It First">
-  <meta property="og:title" content="Knowing It First | Crime in Your Area &amp; Australian Suburb Stats">
-  <meta property="og:description" content="Looking for crimes in your area or crime statistics by suburb? Knowing It First brings public police-recorded crime, population and five-year trends together for Australian suburbs, cities and states.">
+  <meta property="og:title" content="Australian Crime Statistics by Suburb | Knowing It First">
+  <meta property="og:description" content="Search crimes in your area and Australian crime statistics by suburb, city or state. Knowing It First brings together public police-recorded offences, population and five-year trends where official data is available.">
   <meta property="og:url" content="https://tilewithralf-lalli.github.io/knowing-it-first/">
   <script type="application/ld+json">
   {
@@ -22,7 +22,7 @@
     "name": "Knowing It First",
     "alternateName": "Knowing It First Australia",
     "url": "https://tilewithralf-lalli.github.io/knowing-it-first/",
-    "description": "Looking for crimes in your area or crime statistics by suburb? Knowing It First brings public police-recorded crime, population and five-year trends together for Australian suburbs, cities and states."
+    "description": "Search crimes in your area and Australian crime statistics by suburb, city or state. Knowing It First brings together public police-recorded offences, population and five-year trends where official data is available."
   }
   </script>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -163,6 +163,7 @@
     .error-box button { min-width: 0; min-height: 2.8rem; margin-top: .75rem; padding: .55rem .9rem; background: #fff; color: #17324d; border: 1px solid #bfcbd6; font-size: .95rem; box-shadow: none; }
     .help-card { margin-top: 1rem; padding: .85rem 1.1rem; color: #536170; line-height: 1.5; }
     .help-card p { margin: .15rem 0; }
+    .help-card h2 { margin: 0 0 .35rem; color: #24435f; font-size: 1.2rem; }
     .help-card a { font-weight: 680; }
     .updates-section { margin-top: 1.35rem; scroll-margin-top: 4.8rem; }
     .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 0 .2rem .75rem; }
@@ -260,7 +261,7 @@
     <section class="intro" aria-labelledby="page-title">
       <div class="hero-topline"><p class="eyebrow">Before you move, visit or settle in</p><span class="hero-stamp"><i aria-hidden="true"></i>Australian suburb search</span></div>
       <h1 id="page-title">Know a place before you call it home.</h1>
-      <p class="intro-copy">Check recorded crime in your area. Search an Australian street, suburb, city or state to see public police-recorded offences, population and five-year trends together.</p>
+      <p class="intro-copy">Search crimes in your area across Australia. Check public police-recorded offences, population and five-year trends by suburb, city or state where official data is available.</p>
       <div class="hero-points" aria-label="Results and sources include"><span>People who live there</span><span>Crime recorded by police</span><span>Five-year view</span><span>Juvenile data sources · ages 10–17</span></div>
       <div class="hero-art" aria-hidden="true"><span class="art-route"></span><span class="art-pin"><i></i></span><span class="art-card"><span>AREA SNAPSHOT</span><strong>One clear view</strong></span></div>
     </section>
@@ -303,15 +304,17 @@
       <div><p class="eyebrow">Queensland public information</p><h2 id="law-title">Daniel’s Law</h2><p>Go straight to the official Queensland information about Daniel’s Law.</p></div>
       <a class="law-button" href="https://www.danielslaw.qld.gov.au/" target="_blank" rel="noopener">Visit Daniel’s Law</a>
     </section>
-    <section class="help-card" aria-label="More information">
-      <p>This shows offences recorded by police in an area. It is information to help you decide, not a safety rating or a promise about what may happen.</p>
-      <p>Figures come from public police and government data. Each state labels time periods and offences its own way.</p>
+    <section class="help-card" aria-labelledby="about-title">
+      <h2 id="about-title">Free Australian crime statistics by suburb</h2>
+      <p>Search crimes in your area by suburb, city or state. Knowing It First brings public police-recorded offences, population and five-year trends together where official data is available.</p>
+      <p>Reporting periods and offence names vary by jurisdiction. A street search shows figures for its matched suburb or locality, not incidents on that street. Results are not a safety rating or live alert.</p>
+      <p>See the <a href="https://github.com/tilewithralf-lalli/knowing-it-first/blob/main/data/README.md" target="_blank" rel="noopener">data sources and coverage limits</a>.</p>
     </section>
   </main>
   <footer aria-label="Team Lalli61">
     <strong class="footer-credit">Designed &amp; Created by Team Lalli61</strong>
     <span class="footer-motto">GSD — Get Stuff Done</span>
-    <time class="footer-date" datetime="2026-12-24">24 December 2026</time>
+    <time class="footer-date" datetime="2026-12-27">27 December 2026</time>
   </footer>
   <script>
     const qpsApiBase = "https://crime-help-australia.tilewithralf.chatgpt.site/api/qps/";
