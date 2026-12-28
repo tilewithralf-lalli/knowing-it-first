@@ -1398,6 +1398,15 @@
         return;
       }
       if (!area) return;
+      const brisbaneQpsArea = ["brisbane", "brisbanecity"].includes(normalise(area));
+      if (brisbaneQpsArea && ["auto", "QLD"].includes(chosenState)) {
+        searchButton.disabled = true;
+        searchButton.textContent = "Finding official figures…";
+        resultHost.innerHTML = '<section class="results-card" aria-label="Loading Brisbane City crime results"><p class="result-kicker">Queensland crime search</p><h2>Brisbane City</h2><p class="period">Loading the matching published QPS area figures…</p></section>';
+        resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
+        searchArea("Brisbane City", "QLD");
+        return;
+      }
       if (isStreetSearchQuery(area)) {
         searchButton.disabled = true;
         searchButton.textContent = "Finding the matched suburb…";
