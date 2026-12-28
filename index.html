@@ -1306,6 +1306,14 @@
           if (!candidate && chosenState !== "QLD") { candidate = { name: area, state: chosenState, sal: "" }; }
           if (!candidate && chosenState === "QLD") candidate = { name: area, state: "QLD", sal: "" };
         }
+        if (!candidate && chosenState === "auto") {
+          try {
+            const qpsLookup = qpsLookupName(area);
+            const qpsPayload = await qpsJson("boundary", { name: qpsLookup, maxresults: "50" }, controller.signal);
+            const qpsBoundaries = findBoundaries(resultItems(qpsPayload), qpsLookup);
+            if (qpsBoundaries.length) candidate = { name: String(field(qpsBoundaries[0], "Name") || area), state: "QLD", sal: "", qpsBoundaries };
+          } catch {}
+        }
         if (!candidate) {
           if (matches.length) { renderChoices(area, matches, "Choose the matching suburb"); return; }
           resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">Australia suburb search</p><h2>' + escapeHtml(area) + '</h2><div class="error-box"><strong>We couldn’t match that suburb name</strong><p>Check the spelling, or choose a state and try again.</p></div></section>';
@@ -1315,13 +1323,16 @@
         const populationPromise = getPopulation(candidate.sal, controller.signal, displayArea, candidate.state);
         if (candidate.state === "QLD") {
           try {
-            const boundaryController = new AbortController();
-            const boundaryTimer = setTimeout(() => boundaryController.abort(), 25000);
-            let boundaryPayload;
             const lookupName = qpsLookupName(displayArea);
-            try { boundaryPayload = await qpsJson("boundary", { name: lookupName, maxresults: "50" }, boundaryController.signal); }
-            finally { clearTimeout(boundaryTimer); }
-            const boundaries = findBoundaries(resultItems(boundaryPayload), lookupName);
+            let boundaries = candidate.qpsBoundaries || [];
+            if (!boundaries.length) {
+              const boundaryController = new AbortController();
+              const boundaryTimer = setTimeout(() => boundaryController.abort(), 25000);
+              let boundaryPayload;
+              try { boundaryPayload = await qpsJson("boundary", { name: lookupName, maxresults: "50" }, boundaryController.signal); }
+              finally { clearTimeout(boundaryTimer); }
+              boundaries = findBoundaries(resultItems(boundaryPayload), lookupName);
+            }
             if (!boundaries.length) throw new Error("QPS did not find an exact Queensland suburb match.");
             const boundaryIds = [...new Set(boundaries.map(boundaryRef))];
             const now = Number(new Intl.DateTimeFormat("en-AU", { year: "numeric", timeZone: "Australia/Brisbane" }).format(new Date()));
