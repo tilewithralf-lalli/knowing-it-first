@@ -456,7 +456,12 @@
       }
       const allowed = candidates.filter((item) => item.state && (selectedState === "auto" || selectedState === item.state));
       allowed.sort((a, b) => (a.kind === "city" ? 0 : 1) - (b.kind === "city" ? 0 : 1) || a.name.localeCompare(b.name));
-      return allowed[0] || null;
+      const matched = allowed[0] || null;
+      if (matched?.state === "QLD") {
+        const council = allowed.find((item) => item.kind === "council");
+        if (council) matched.qgsoLgaCode = council.code;
+      }
+      return matched;
     }
     async function getLocalitiesInsideBoundary(boundary, signal) {
       const rows = [];
@@ -544,10 +549,13 @@
         '<div class="division-note"><strong>What these figures cover</strong><br>' + escapeHtml(areaDescription) + '.</div>' +
         '<p class="note">' + escapeHtml(note) + ' Official source: <a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">' + escapeHtml(source.name) + '</a>. Source attribution: ' + escapeHtml(source.attribution) + '. Licence: ' + escapeHtml(source.license) + '.</p></article>';
     }
-    function showScopeUnavailable(scope, placeName, state, reason) {
+    function showScopeUnavailable(scope, placeName, state, reason, qgsoLgaCode = "") {
       const source = officialSources[state] || officialSources.OTH;
       const title = scope === "city" ? "City or council crime totals are not in the current app data for this state" : "A state-wide five-year feed is not in the current app data for this state";
-      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">' + (scope === "city" ? "City / council search · " : "State search · ") + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(placeName) + '</h2><div class="error-box"><strong>' + title + '</strong><p>' + escapeHtml(reason) + '</p><p>The app has not guessed a total by adding unrelated areas or shown a suburb figure as a city/state figure.</p><p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">Open ' + escapeHtml(source.name) + ' official crime information</a></p></div></section>';
+      const qgsoLink = state === "QLD" && /^\d{5}$/.test(String(qgsoLgaCode))
+        ? '<p><a href="https://statistics.qgso.qld.gov.au/qld-regional-profiles?region-ids=' + encodeURIComponent(qgsoLgaCode) + '&amp;region-type=lga_21" target="_blank" rel="noopener">Open the official ' + escapeHtml(placeName) + ' council profile · QGSO</a></p>'
+        : "";
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">' + (scope === "city" ? "City / council search · " : "State search · ") + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(placeName) + '</h2><div class="error-box"><strong>' + title + '</strong><p>' + escapeHtml(reason) + '</p><p>The app has not guessed a total by adding unrelated areas or shown a suburb figure as a city/state figure.</p><p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">Open ' + escapeHtml(source.name) + ' official crime information</a></p>' + qgsoLink + '</div></section>';
     }
     function syncSearchMode() {
       const mode = searchModeInput.value;
@@ -705,13 +713,13 @@
         const source = bundle.sources?.[boundary.state];
         const availableRows = bundle.areas?.[boundary.state] || [];
         if (!source || !availableRows.length) {
-          showScopeUnavailable("city", boundary.name, boundary.state, "The city boundary matched, but the app does not yet have a current suburb-level crime feed for " + states[boundary.state] + " to build its five-year city chart.");
+          showScopeUnavailable("city", boundary.name, boundary.state, "The city boundary matched, but the app does not yet have a current suburb-level crime feed for " + states[boundary.state] + " to build its five-year city chart.", boundary.qgsoLgaCode);
           return;
         }
         const localities = await getLocalitiesInsideBoundary(boundary, controller.signal);
         const crimeRows = matchCrimeRowsToLocalities(bundle, boundary.state, localities);
         if (!crimeRows.length) {
-          showScopeUnavailable("city", boundary.name, boundary.state, "The ABS city boundary matched, but no published crime rows matched its suburb/locality areas.");
+          showScopeUnavailable("city", boundary.name, boundary.state, "The ABS city boundary matched, but no published crime rows matched its suburb/locality areas.", boundary.qgsoLgaCode);
           return;
         }
         const population = localities.reduce((sum, feature) => sum + (Number(field(feature.attributes, "Tot_P_P")) || 0), 0);
