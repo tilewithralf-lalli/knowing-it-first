@@ -547,13 +547,10 @@
       const source = officialSources[state] || officialSources.OTH;
       const title = scope === "city" ? "City or council crime totals are not in the current app data for this state" : "A state-wide five-year feed is not in the current app data for this state";
       const qldCity = scope === "city" && state === "QLD";
-      const goldCoastFact = qldCity && String(placeName).toLowerCase().includes("gold coast")
-        ? '<p><strong>Official Gold Coast regional figure:</strong> QGSO reports 69,289 recorded offences for 2024–25 in the Gold Coast SA4 statistical region. This is a broader statistical region, not an exact city or council-boundary total.</p>'
-        : "";
-      const qldCityLinks = qldCity
-        ? '<p>QGSO figures use broader statistical regions, which may not match the city or council boundary entered.</p><p><a href="https://qps-ocm.s3-ap-southeast-2.amazonaws.com/index.html" target="_blank" rel="noopener">Open QPS online crime map · past five years</a></p><p><a href="https://www.qgso.qld.gov.au/statistics/theme/crime-justice/crime-justice-statistics/recorded-crime" target="_blank" rel="noopener">Open QGSO crime reports · regional statistics</a></p>'
-        : '<p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">Open ' + escapeHtml(source.name) + ' official crime information</a></p>';
-      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">' + (scope === "city" ? "City / council search · " : "State search · ") + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(placeName) + '</h2><div class="error-box"><strong>' + title + '</strong><p>' + escapeHtml(reason) + '</p><p>The app has not guessed a total by adding unrelated areas or shown a suburb figure as a city/state figure.</p>' + goldCoastFact + qldCityLinks + '</div></section>';
+      const details = qldCity
+        ? '<p>The app has not guessed a city total by adding unrelated areas.</p><p><a href="https://qps-ocm.s3-ap-southeast-2.amazonaws.com/index.html" target="_blank" rel="noopener">Open QPS online crime map · past five years</a></p><p><a href="https://www.qgso.qld.gov.au/statistics/theme/crime-justice/crime-justice-statistics/recorded-crime" target="_blank" rel="noopener">Open QGSO crime reports · regional totals</a></p><p class="note">QGSO regions may not match the exact city or council boundary.</p>'
+        : '<p>The app has not guessed a total by adding unrelated areas or shown a suburb figure as a city/state figure.</p><p><a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener">Open ' + escapeHtml(source.name) + ' official crime information</a></p>';
+      resultHost.innerHTML = '<section class="results-card"><p class="result-kicker">' + (scope === "city" ? "City / council search · " : "State search · ") + escapeHtml(states[state] || "Australia") + '</p><h2>' + escapeHtml(placeName) + '</h2><div class="error-box"><strong>' + title + '</strong><p>' + escapeHtml(reason) + '</p>' + details + '</div></section>';
     }
     function syncSearchMode() {
       const mode = searchModeInput.value;
